@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resultados de la evaluación de satisfacción</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<!-- Librerías por CDN (versiones fijas). Se necesita internet solo la primera vez que se abre el archivo. -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/* ===== Tema claro / oscuro (variables) ===== */
+:root{--bg:#F1F5F9;--card:#fff;--tx:#0F172A;--mut:#64748B;--bd:#E2E8F0;--b:#2563EB;--g:#10B981;--v:#7C3AED;--a:#F59E0B;--r:#EF4444;--gp:#047857;--rp:#B91C1C}
+[data-theme=dark]{--bg:#0F172A;--card:#1E293B;--tx:#F1F5F9;--mut:#94A3B8;--bd:#334155;--gp:#34D399;--rp:#F87171}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 Inter,system-ui,sans-serif;transition:background .25s,color .25s}
+#report{max-width:1180px;margin:0 auto;padding:16px}
+/* Encabezado con gradiente */
+header{background:linear-gradient(120deg,#2563EB,#7C3AED);color:#fff;border-radius:16px;padding:22px;box-shadow:0 8px 24px rgba(37,99,235,.25)}
+header h1{margin:0 0 10px;font-size:clamp(1.25rem,3.2vw,1.9rem);font-weight:800;letter-spacing:-.01em}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.ctrl select,.ctrl button{font:600 13px Inter;border:0;border-radius:10px;padding:8px 12px;cursor:pointer;background:#fff;color:#1E293B;transition:transform .2s}
+.ctrl button:hover{transform:translateY(-1px)}
+.ctrl .lock{background:#FDE68A}
+/* Zona de carga (solo Admin) */
+#adminBox{margin-top:14px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+#drop{flex:1;min-width:240px;border:2px dashed var(--b);border-radius:14px;padding:18px;text-align:center;background:var(--card);cursor:pointer;color:var(--mut);transition:background .2s}
+#drop.over{background:rgba(37,99,235,.12)}
+#sheetSel{padding:8px;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx)}
+/* Modo Docente: oculta TODO lo administrativo */
+body.docente .adm{display:none!important}
+/* Tarjetas */
+.grid{display:grid;gap:14px;margin-top:16px}
+.k4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.c3{grid-template-columns:repeat(auto-fit,minmax(310px,1fr))}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:16px;box-shadow:0 2px 10px rgba(15,23,42,.06)}
+.kpi{border-left:6px solid var(--c);animation:in .5s both}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.kpi small{color:var(--mut);font-weight:600}
+.kpi b{display:block;font-size:2rem;line-height:1.15;color:var(--c)}
+.badge{display:inline-block;color:#fff;border-radius:8px;padding:2px 10px;font-weight:700;font-size:13px}
+.ttl{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:1.02rem;font-weight:700;color:var(--c)}
+.sec{margin-top:18px}
+.sec>h2{margin:0 0 8px;font-size:1.15rem}
+.cv{position:relative;height:var(--h,260px)}
+/* Comentarios y temas */
+.cm{margin:0 0 6px;padding:8px 10px;border-radius:8px;border-left:4px solid var(--bd);background:rgba(100,116,139,.07)}
+.cm.pos{color:var(--gp);border-color:var(--g);font-weight:500}
+.cm.neg{color:var(--rp);border-color:var(--r);font-weight:500}
+.cm.pos,.cm.neg{background:rgba(100,116,139,.07)}
+.tag{display:inline-block;margin:3px;padding:5px 12px;border-radius:999px;background:rgba(124,58,237,.12);color:var(--v);font-weight:600;font-size:13px;transition:transform .2s}
+[data-theme=dark] .tag{color:#C4B5FD}
+.tag:hover{transform:scale(1.06)}
+.sum{background:linear-gradient(135deg,rgba(37,99,235,.10),rgba(124,58,237,.10));border:2px solid var(--b)}
+.sum p{margin:6px 0}.sum b{color:var(--b)}
+[data-theme=dark] .sum b{color:#93C5FD}
+/* Toast y modal */
+#toast{position:fixed;right:14px;bottom:14px;z-index:50;display:grid;gap:8px}
+.t{background:#065F46;color:#fff;padding:10px 14px;border-radius:10px;font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.25);animation:in .3s}
+#modal:not(:empty){position:fixed;inset:0;background:rgba(15,23,42,.65);z-index:40;display:flex;align-items:center;justify-content:center;padding:12px}
+.mb{background:var(--card);border-radius:16px;padding:18px;max-width:880px;width:100%;max-height:92vh;overflow:auto}
+.mb select{max-width:100%;padding:5px;border-radius:8px;border:1px solid var(--bd);background:var(--bg);color:var(--tx)}
+.mb table{border-collapse:collapse;font-size:12px}.mb td,.mb th{border:1px solid var(--bd);padding:3px 6px;white-space:nowrap;max-width:180px;overflow:hidden;text-overflow:ellipsis}
+.mrow{display:grid;grid-template-columns:minmax(150px,1fr) 2fr;gap:6px;align-items:center;margin:4px 0;font-size:13px}
+.btn{border:0;border-radius:10px;padding:9px 14px;font:600 13px Inter;cursor:pointer;background:var(--b);color:#fff;margin:4px 4px 0 0}
+.btn.s{background:var(--bd);color:var(--tx)}
+@media print{.ctrl,#adminBox,#toast,#modal{display:none!important}body{background:#fff}.card{break-inside:avoid}}
+</style>
+</head>
+<body class="docente">
+<div id="report">
+  <header>
+    <h1>RESULTADOS DE LA EVALUACIÓN DE SATISFACCIÓN</h1>
+    <div class="pills" id="pills"></div>
+    <div class="ctrl">
+      <select id="fDoc" title="Filtrar por docente"><option value="all">Todos los docentes</option><option value="ANDRES FERNANDO GUTIERREZ">ANDRES FERNANDO GUTIERREZ</option></select>
+      <button id="bTheme">🌓 Tema</button>
+      <!-- Solo Admin. Ver función exportarDocente() para saber cómo compartir el informe. -->
+      <button id="bLock" class="adm lock">🔒 Modo Docente (bloquear carga)</button>
+    </div>
+    <!-- Zona Drag & Drop: oculta por completo en Modo Docente (clase .adm) -->
+    <div id="adminBox" class="adm">
+      <div id="drop">📂 Arrastra aquí el Excel de evaluaciones o haz clic para elegirlo (.xlsx / .xls)</div>
+      <input type="file" id="file" accept=".xlsx,.xls,.xlsm,.csv" hidden="">
+      <select id="sheetSel" style="display:none" title="Cambiar hoja analizada"><option selected="">Respuestas de formulario 1</option></select>
+    </div>
+  </header>
+  <main id="dash"></main>
+</div>
+<div id="toast"></div>
+<div id="modal"></div>
+
+<script id="app-script">
+/* ============================================================
+   DATOS EMBEBIDOS (Modo Docente)
+   En el archivo exportado, la línea de abajo se reemplaza por los datos.
+   NO la edites ni la muevas: exportarDocente() la busca por su texto exacto.
+   ============================================================ */
+const DATA_EMBEBIDA = {"meta":{"actividad":"Curso Power Bi aplicado a diseño de informes y analisis con IA","fecha":"Marzo 21 de 2026","hoja":"Respuestas de formulario 1"},"recs":[{"r":0,"d":"ANDRES FERNANDO GUTIERREZ","v":[5,5,5,5,5,5,5,5,5,5,null,5,4,5],"c":["Sin comentarios","Sin comentarios","Espacio muy pequeño para la cantidad de personas que estaban en el curso, quedamos apretados entre mesas",""]},{"r":1,"d":"ANDRES FERNANDO GUTIERREZ","v":[5,5,5,5,5,5,5,5,5,5,5,5,5,5],"c":[".",".","Los computadores necesitan una actualización, son lentos","."]},{"r":2,"d":"ANDRES FERNANDO GUTIERREZ","v":[4,4,4,5,5,5,3,4,4,4,4,4,4,4],"c":["bien","bien","super bien","mas power bi"]},{"r":3,"d":"ANDRES FERNANDO GUTIERREZ","v":[5,5,5,5,5,5,4,4,5,4,5,5,5,5],"c":["Se logró aprendizaje de muchas de las herramientas del programa de forma muy estructurada","Maneja y conoce muy bien el tema, tiene disposición y paciencia para enseñar y aclarar dudas","Los salones son un poco estrechos para la cantidad de personas","Ahondar mas en la herramienta,  conocimientos en IA y analítica de datos"]},{"r":4,"d":"ANDRES FERNANDO GUTIERREZ","v":[4,4,5,5,5,5,5,5,5,5,5,5,5,5],"c":["DINAMICA Y FACIL ENTENDIMIENTO","MUY BUENO","MUY BUENO","GERENCIA FINANCIERA"]},{"r":5,"d":"ANDRES FERNANDO GUTIERREZ","v":[4,4,5,5,5,4,5,4,5,4,5,5,5,5],"c":["N/A","N/A","N/A","Excel avanzado"]},{"r":6,"d":"ANDRES FERNANDO GUTIERREZ","v":[5,5,5,5,5,5,5,5,5,5,5,5,5,5],"c":["Muy buena","Excelente","Excelente",""]},{"r":7,"d":"ANDRES FERNANDO GUTIERREZ","v":[5,5,5,5,5,5,5,5,5,5,5,5,4,5],"c":["Excelente, tema actual muy importante.","Excelente conocimiento del tema.","Buena organización. Un poco estrechos en el salón.","PBI + IA Para contadores"]},{"r":8,"d":"ANDRES FERNANDO GUTIERREZ","v":[5,5,5,5,5,5,4,4,5,5,5,4,5,5],"c":["En general bien","Excelente","Tal vez mejorar los equipos (computadores) que facilita la universidad, no estaban en buen estado de agilidad lo cual no aporta en temas de tiempos para el dearrollo de las actividades","Manejo de IA"]},{"r":9,"d":"ANDRES FERNANDO GUTIERREZ","v":[5,5,5,5,5,5,5,5,5,5,5,5,5,5],"c":["excelente","excelente","excelente","IA"]},{"r":10,"d":"ANDRES FERNANDO GUTIERREZ","v":[5,5,5,5,5,5,5,5,5,5,5,5,5,5],"c":["Buena se abarca lo esperado","Excelente buen conocimiento respecto al tema","Bien pero sería bueno que ubicaran grupos numerosos en salones con más espacio","Ya especializar en temas específicos del aplicativo"]}]};
+
+const $=s=>document.querySelector(s);
+const MODO_DOCENTE=!!DATA_EMBEBIDA;
+const NAMES=['Cumplimiento del objetivo','Pertinencia y aplicabilidad','Aporte de nuevos conocimientos','Dominio del tema','Claridad en los conceptos','Metodología utilizada','Puntualidad','Manejo del tiempo','Manejo del grupo','Calidad del material','Inscripción y/o matrícula','Apoyos técnicos y logísticos','Instalaciones / plataforma Webex','Atención del personal de apoyo','Para mejorar la calidad (excluido)','Sobre la temática','Sobre el desempeño del docente','Sobre la organización','Temas que desearía continuar'];
+/* Palabras clave (sin tildes, minúsculas) que debe CONTENER cada encabezado. Índice 0 = ítem 1 */
+const KEYS=[['cumplimiento'],['pertinencia'],['aporte'],['dominio'],['claridad'],['metodolog'],['puntualidad'],['manejo','tiempo'],['manejo','grupo'],['calidad','material'],['inscripci'],['apoyos'],['instalacion'],['atencion','personal'],['para mejorar'],['tematica'],['desempeno'],['organizacion'],['temas de capacitacion']];
+let S={meta:{actividad:'',fecha:'',hoja:''},recs:[],filter:'all',wb:null,charts:[],last:null};
+
+/* ---------- Utilidades ---------- */
+const N=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\r\n\t]+/g,' ').replace(/\s+/g,' ').replace(/^[^a-z0-9\[]+|[^a-z0-9\]]+$/g,'').trim();
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const itemOf=h=>{h=N(h);if(!h)return -1;return KEYS.findIndex(k=>k.every(w=>h.includes(w)))};
+const bracket=h=>{const m=/\[\s*([^\]]+?)\s*\]/.exec(String(h??''));return m?m[1].trim():''};
+const num=x=>{if(x==null)return null;if(typeof x==='number')return x>=1&&x<=5?x:null;const s=String(x).trim().replace(',','.');if(!/^\d+(\.\d+)?$/.test(s))return null;const n=parseFloat(s);return n>=1&&n<=5?n:null};
+const mean=a=>{a=a.filter(x=>x!=null);return a.length?a.reduce((p,q)=>p+q,0)/a.length:null};
+const cssv=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const lvl=x=>x==null?['—','#94A3B8']:x>=4.7?['Excelente','#10B981']:x>=4.3?['Sobresaliente','#10B981']:x>=3.5?['Bueno','#F59E0B']:x>=2.5?['Aceptable','#F59E0B']:x>=1.5?['Insuficiente','#EF4444']:['Deficiente','#EF4444'];
+const fx=x=>x==null?'—':x.toFixed(2);
+function toast(m){const t=document.createElement('div');t.className='t';t.textContent=m;$('#toast').appendChild(t);setTimeout(()=>t.remove(),6000)}
+
+/* ============================================================
+   LECTURA DEL EXCEL (tolerante)
+   ============================================================ */
+/* B) Busca la fila de encabezado en las primeras 15 filas */
+function scan(rows){let hr=0,best=-1;rows.slice(0,15).forEach((r,k)=>{const s=new Set();(r||[]).forEach(h=>{const i=itemOf(h);if(i>=0)s.add(i)});if(s.size>best){best=s.size;hr=k}});return{hr,n:best}}
+/* C+D) Asigna columnas a ítems y detecta columna de docente (Formato 2) */
+function buildCols(head){const cols={items:KEYS.map(()=>[]),doc:-1};(head||[]).forEach((h,j)=>{const i=itemOf(h);if(i>=0)cols.items[i].push({c:j,d:bracket(h)});else if(cols.doc<0&&/profesor|docente|facilitador|instructor/.test(N(h)))cols.doc=j});return cols}
+const cover=c=>c.items.filter((l,i)=>i!==14&&l.length).length/18;
+const missing=c=>c.items.map((l,i)=>(!l.length&&i!==14)?`${i+1}. ${NAMES[i]}`:null).filter(Boolean);
+
+/* Convierte filas del Excel en registros {r:respondiente, d:docente, v:[14 notas], c:[4 textos]} */
+function extract(rows,hr,cols){
+  const out=[];let rid=0;
+  rows.slice(hr+1).forEach(row=>{
+    if(!row||!row.some(x=>x!=null&&String(x).trim()!==''))return;           // fila vacía
+    const raw=cols.doc>=0&&row[cols.doc]!=null?String(row[cols.doc]).trim():'';
+    const f2=!!raw;                                                           // Formato 2 tiene prioridad
+    let docs=f2?[raw]:[...new Set(cols.items.slice(0,10).flat().map(o=>o.d).filter(Boolean))];
+    if(!docs.length)docs=['Docente de la actividad'];                         // Formato 3
+    const pick=(i,d)=>{let L=cols.items[i];if(!f2&&i<10){const m=L.filter(o=>o.d===d);if(m.length)L=m}for(const o of L){const x=num(row[o.c]);if(x!=null)return x}return null};
+    const txt=i=>{for(const o of cols.items[i]){const t=row[o.c];if(t!=null&&String(t).trim())return String(t).trim()}return''};
+    const c=[15,16,17,18].map(txt);
+    docs.forEach(d=>{const v=[];for(let i=0;i<14;i++)v[i]=pick(i,d);if(v.filter(x=>x!=null).length<5)return;out.push({r:rid,d,v,c})});
+    rid++;
+  });
+  return out;
+}
+function metaFrom(rows,hr){const f=rows.slice(0,hr).map(r=>(r||[]).filter(x=>x!=null&&String(x).trim()!=='')).filter(r=>r.length);
+  const g=r=>{if(!r)return'';let x=r[r.length-1];if(x instanceof Date)return x.toLocaleDateString('es-CO');return String(x).replace(/^\s*(actividad|nombre[^:]*|fecha[^:]*)\s*:\s*/i,'').trim()};
+  return{actividad:g(f[0]),fecha:g(f[1])}}
+
+/* A) Carga: lee TODAS las hojas y elige la de más coincidencias */
+function cargar(buf){
+  S.wb=XLSX.read(buf,{type:'array',cellDates:true});
+  let best=null;
+  S.wb.SheetNames.forEach(n=>{const rows=XLSX.utils.sheet_to_json(S.wb.Sheets[n],{header:1,raw:true,defval:null});const s=scan(rows);if(!best||s.n>best.n)best={n:s.n,name:n}});
+  const sel=$('#sheetSel');sel.innerHTML=S.wb.SheetNames.map(n=>`<option ${n===best.name?'selected':''}>${esc(n)}</option>`).join('');
+  sel.style.display=S.wb.SheetNames.length>1?'':'none';
+  analizarHoja(best.name);
+}
+function analizarHoja(name,mapa){
+  const rows=XLSX.utils.sheet_to_json(S.wb.Sheets[name],{header:1,raw:true,defval:null});
+  const {hr}=scan(rows);const head=rows[hr]||[];let cols=buildCols(head);
+  if(mapa)cols=colsFromMap(head,mapa);
+  else if(cover(cols)<0.7){                                                  // F) intenta el mapeo guardado
+    try{const m=JSON.parse(localStorage.getItem('mapaSat')||'null');if(m){const c2=colsFromMap(head,m);if(cover(c2)>=0.7)cols=c2}}catch(e){}
+  }
+  S.last={name,rows,hr,head,cols};
+  if(cover(cols)<0.7)return abrirModal();
+  const recs=extract(rows,hr,cols);
+  if(!recs.length)return abrirModal('No se encontraron filas con al menos 5 respuestas válidas.');
+  S.recs=recs;S.meta={...metaFrom(rows,hr),hoja:name};S.filter='all';fillDocs();render();
+  toast(`✅ Archivo cargado · Hoja: ${name} · Docentes detectados: ${new Set(recs.map(r=>r.d)).size} · Encuestados: ${new Set(recs.map(r=>r.r)).size}`);
+}
+function colsFromMap(head,m){const cols={items:KEYS.map(()=>[]),doc:-1};
+  Object.entries(m).forEach(([k,h])=>{const j=head.findIndex(x=>String(x)===h);if(j<0)return;if(k==='doc')cols.doc=j;else cols.items[+k].push({c:j,d:bracket(h)})});
+  return cols}
+
+/* F) Modal de mapeo manual + mensaje útil */
+function abrirModal(aviso){
+  const L=S.last,m=document.createElement('div');
+  const heads=L.head.map(h=>h==null?'':String(h));
+  const opts=sel=>'<option value="">— sin asignar —</option>'+heads.map((h,j)=>h?`<option value="${j}" ${j===sel?'selected':''}>${esc(h.slice(0,70))}</option>`:'').join('');
+  const prev=L.rows.slice(L.hr,L.hr+6).map(r=>'<tr>'+heads.map((_,j)=>`<td>${esc(r&&r[j]!=null?r[j]:'')}</td>`).join('')+'</tr>').join('');
+  const lab=[...NAMES.map((n,i)=>i===14?null:[i,`${i+1}. ${n}`]).filter(Boolean),['doc','Docente (columna dedicada, opcional)']];
+  m.innerHTML=`<div class="mb"><h2>⚠️ No pudimos detectar la estructura automáticamente</h2>${aviso?`<p><b>${esc(aviso)}</b></p>`:''}
+  <p><b>Hoja analizada:</b> ${esc(L.name)}<br><b>Encabezados encontrados:</b> ${esc(heads.filter(Boolean).slice(0,15).join(' | ')||'ninguno')}<br><b>Columnas faltantes:</b> ${esc(missing(L.cols).join('; ')||'ninguna')}</p>
+  <div style="overflow:auto;max-height:150px"><table>${prev}</table></div>
+  <p>Asigna cada ítem a su columna:</p>
+  ${lab.map(([k,t])=>{const s=k==='doc'?L.cols.doc:(L.cols.items[k][0]||{}).c;return `<div class="mrow"><span>${esc(t)}</span><select data-k="${k}">${opts(s)}</select></div>`}).join('')}
+  <button class="btn" id="mOk">Aplicar mapeo</button><button class="btn s" id="mNo">Cancelar</button>
+  <button class="btn s" id="mSheet">Reintentar con otra hoja</button><button class="btn s" id="mEx">Descargar Excel de ejemplo</button></div>`;
+  const md=$('#modal');md.innerHTML='';md.appendChild(m.firstChild);
+  $('#mNo').onclick=()=>md.innerHTML='';
+  $('#mSheet').onclick=()=>{md.innerHTML='';const s=$('#sheetSel');s.style.display='';s.focus();toast('Elige otra hoja en la lista de la cabecera.')};
+  $('#mEx').onclick=ejemplo;
+  $('#mOk').onclick=()=>{const mapa={};md.querySelectorAll('select[data-k]').forEach(s=>{if(s.value!=='')mapa[s.dataset.k]=heads[+s.value]});
+    localStorage.setItem('mapaSat',JSON.stringify(mapa));md.innerHTML='';analizarHoja(L.name,mapa)};
+}
+function ejemplo(){const h=['Marca temporal',...KEYS.map((k,i)=>i<10?`${i+1}. ${NAMES[i]} [DOCENTE EJEMPLO]`:`${i+1}. ${NAMES[i]}`)];
+  const fila=()=>[new Date().toISOString(),...Array.from({length:14},()=>3+Math.round(Math.random()*2)),'','Excelente tema','Muy buen docente','Mejorar el tiempo','Excel avanzado, Power BI'];
+  const ws=XLSX.utils.aoa_to_sheet([['Actividad de ejemplo'],['2026-01-15'],h,fila(),fila(),fila()]);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Respuestas');XLSX.writeFile(wb,'ejemplo_evaluacion.xlsx')}
+
+/* ============================================================
+   COMENTARIOS Y TEXTO
+   ============================================================ */
+const VACIO=/^(n\/?a|na|no|ninguno|ninguna|nada|ok|sin comentarios?|no aplica|\.+|-+|null)$/i;
+const DIC={ademas:'además',tambien:'también',informacion:'información',capacitacion:'capacitación',metodologia:'metodología',tematica:'temática',atencion:'atención',organizacion:'organización',sesion:'sesión',didactica:'didáctica',facil:'fácil',util:'útil'};
+const fixTxt=t=>{t=t.replace(/\s+/g,' ').trim().replace(/\b(ademas|tambien|informacion|capacitacion|metodologia|tematica|atencion|organizacion|sesion|didactica|facil|util)\b/gi,m=>DIC[m.toLowerCase()]);return t.charAt(0).toUpperCase()+t.slice(1)};
+const NEG=/\b(mejorar|mejora|mejoran|mejoren|mejoria|falt\w*|deber\w*|sugier\w*|sugerenc\w*|problem\w*|poco|poca|pocos|pocas|mal|malo|mala|demor\w*|tarde|tardanza|tarda|tardo|ruido|dificil\w*|lent[oa]s?|confus\w*|aburrid\w*|insuficien\w*|deficien\w*|ojala|quisiera|hubiera|reclam\w*|queja\w*|incomod\w*|corto|corta|extens[oa]s?|inconvenient\w*|fallo|fallas?|fallaron|se cayo|no (se|hay|fue|fueron|pude|pudo|funcion\w*|me gusto|estuvo|cumpl\w*|hubo|habia|tuve|logr\w*|entend\w*))\b/;
+const NEGP=/\b(no|nada|poco|poca|ni)\s+(\w+\s+){0,2}(gust\w*|clar[oa]s?|buen\w*|bien|excelent\w*|util\w*|content\w*|satisf\w*|recomend\w*)/;
+const POS=/\b(excelent\w*|gracias|felicit\w*|buen[oa]s?|bien|genial|content[oa]s?|clar[oa]s?|aprend\w*|recomend\w*|recomiend\w*|util\w*|perfect\w*|satisf\w*|me gust\w*|agradec\w*|magnific\w*|fantastic\w*|increible|dinamic\w*|amen[oa]s?|profesional\w*|exitos|bendicion\w*|buenisim\w*)\b/;
+/* Clasifica: rojo (neg) si hay queja/sugerencia/negación de algo positivo; verde (pos) si es elogio; si no, neutro */
+const tono=t=>{const n=N(t);return(NEGP.test(n)||NEG.test(n))?'neg':POS.test(n)?'pos':''};
+/* Comparación por significado: ignora palabras vacías, unifica sinónimos y plurales/género */
+const STOP=new Set('el la los las un una unos unas de del al y e o u a en con por para que se su sus es fue muy mas me mi lo le les ya son ser esta este estos estas como si tan todo toda'.split(' '));
+const SYN={bueno:'bueno',excelente:'bueno',genial:'bueno',magnifico:'bueno',fantastico:'bueno',perfecto:'bueno',buenisimo:'bueno',estupendo:'bueno',maravilloso:'bueno',bien:'bueno',buena:'bueno',buen:'bueno',buenos:'bueno',buenas:'bueno',docente:'docente',profesor:'docente',profesora:'docente',facilitador:'docente',facilitadora:'docente',instructor:'docente',ponente:'docente',capacitador:'docente',curso:'curso',capacitacion:'curso',taller:'curso',actividad:'curso',sesion:'curso',felicitaciones:'felicit',felicito:'felicit',felicidades:'felicit',agradezco:'gracias',agradecido:'gracias',agradecida:'gracias'};
+const toks=t=>new Set(N(t).split(/[^a-z0-9]+/).filter(w=>w&&!STOP.has(w)).map(w=>SYN[w]||(w.length>4?w.replace(/(mente|es|s|a|o)$/,''):w)));
+const CRIT=/^(no|nada|poc[oa]|ni|nunca|falt|mal|malo|mejor\w*|deb\w*|sugier\w*|problem\w*)$/;
+function parecido(a,b){if(!a.size||!b.size)return false;if([...a].some(w=>CRIT.test(w))!==[...b].some(w=>CRIT.test(w)))return false;   // una queja nunca se funde con un elogio
+  let n=0;a.forEach(w=>{if(b.has(w))n++});return n/Math.min(a.size,b.size)>=0.8}
+/* limpiar(lista, glob): quita vacíos y repetidos. Si se pasa glob, también quita los que significan lo mismo (conserva el más completo) */
+function limpiar(arr,glob){const seen=new Set(),o=[];arr.forEach(t=>{if(!t||VACIO.test(t.trim()))return;const k=N(t);if(!k||seen.has(k))return;seen.add(k);
+  const f=fixTxt(t);if(!glob){o.push(f);return}
+  const s=toks(t),m=glob.find(g=>parecido(g.s,s));
+  if(m){if(f.length>m.f.length){m.f=f;m.s=s;m.l[m.i]=f}return}
+  glob.push({s,f,l:o,i:o.length});o.push(f)});return o}
+
+/* ============================================================
+   RENDER
+   ============================================================ */
+function fillDocs(){const d=[...new Set(S.recs.map(r=>r.d))].sort();$('#fDoc').innerHTML='<option value="all">Todos los docentes</option>'+d.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');$('#fDoc').value=S.filter}
+const pill=(c,t)=>`<span class="pill" style="border-color:${c}">${t}</span>`;
+function render(){
+  S.charts.forEach(c=>c.destroy());S.charts=[];
+  const dash=$('#dash'),rs=S.recs.filter(r=>S.filter==='all'||r.d===S.filter);
+  const docs=[...new Set(rs.map(r=>r.d))];
+  $('#pills').innerHTML=pill('#60A5FA','🟦 Actividad: '+esc(S.meta.actividad||'No indicada'))+pill('#6EE7B7','🟩 Fecha: '+esc(S.meta.fecha||'No indicada'))+pill('#C4B5FD','🟪 Docente(s): '+esc(docs.join(', ')||'—'))+(!MODO_DOCENTE&&S.meta.hoja?pill('#FDE68A','📄 Hoja analizada: '+esc(S.meta.hoja)):'');
+  if(!rs.length){dash.innerHTML=`<div class="card sec" style="text-align:center;color:var(--mut)">${MODO_DOCENTE?'Sin datos.':'Carga un Excel de evaluaciones para ver el informe.'}</div>`;return}
+  const av=i=>mean(rs.map(r=>r.v[i])),grp=(a,b)=>mean(Array.from({length:b-a+1},(_,k)=>av(a+k)));
+  const all=mean(Array.from({length:14},(_,i)=>av(i))),[lt,lc]=lvl(all);
+  const nEnc=new Set(rs.map(r=>r.r)).size;
+  const kpi=(c,ic,l,v)=>`<div class="card kpi" style="--c:${c}"><small>${ic} ${l}</small><b>${v}</b></div>`;
+  const cats=[['Evaluación del tema',grp(0,2),'#2563EB'],['Desempeño del facilitador',grp(3,9),'#10B981'],['Calidad administrativa y logística',grp(10,13),'#7C3AED']];
+  const det=[['📘 Evaluación del tema',[0,1,2],'#2563EB'],['🧑‍🏫 Desempeño del facilitador',[3,4,5,6,7,8,9],'#10B981'],['🛠️ Calidad administrativa y logística',[10,11,12,13],'#7C3AED']];
+  const G=[],cm=[0,1,2].map(k=>limpiar(rs.map(r=>r.c[k]),G));
+  const tit=['Sobre la temática','Sobre el desempeño del docente','Sobre la organización de la actividad'];
+  const temas=limpiar(rs.flatMap(r=>(r.c[3]||'').split(/[;\n]|,(?!\d)/).map(s=>s.trim())));
+  dash.innerHTML=`
+  <div class="grid k4">${kpi('#2563EB','👥','Encuestados',nEnc)}${kpi(lc,'⭐','Promedio general',fx(all)+' / 5')}
+    <div class="card kpi" style="--c:${lc}"><small>🏅 Nivel de satisfacción</small><b><span class="badge" style="background:${lc}">${lt}</span></b></div>
+    ${kpi('#7C3AED','🎓','Docente evaluado',docs.length>1?docs.length+' docentes':esc(docs[0]))}</div>
+  <div class="card sec" style="--c:#2563EB"><h2 class="ttl">📊 ESCALA DE CALIFICACIÓN</h2><div class="cv" style="--h:210px"><canvas id="ch0"></canvas></div></div>
+  <div class="grid c3">${det.map((d,k)=>`<div class="card" style="--c:${d[2]};border-top:5px solid ${d[2]}"><h3 class="ttl">${d[0]}</h3><div class="cv" style="--h:${d[1].length*38+50}px"><canvas id="ch${k+1}"></canvas></div></div>`).join('')}</div>
+  <div class="card sec" style="--c:#10B981"><h2 class="ttl">💬 Observaciones y comentarios</h2>
+    ${cm.map((l,k)=>l.length?`<h4 style="margin:10px 0 6px;color:var(--mut)">${tit[k]}</h4>`+l.map(t=>`<p class="cm">${esc(t)}</p>`).join(''):'').join('')||'<p style="color:var(--mut)">Sin comentarios.</p>'}</div>
+  <div class="card sec" style="--c:#7C3AED"><h2 class="ttl">🎓 Temas de capacitación que desearía continuar</h2>${temas.map(t=>`<span class="tag">🎓 ${esc(t)}</span>`).join('')||'<p style="color:var(--mut)">Sin temas.</p>'}</div>
+  <div class="card sec sum"><h2 class="ttl" style="color:var(--b)">🧠 Resumen ejecutivo</h2>${resumen(av,all,docs)}</div>`;
+  /* Gráficos */
+  Chart.defaults.font.family='Inter';Chart.defaults.color=cssv('--mut');
+  mk('ch0',cats.map(c=>[c[0],lvl(c[1])[0]]),cats.map(c=>c[1]),cats.map(c=>c[2]));
+  det.forEach((d,k)=>mk('ch'+(k+1),d[1].map(i=>NAMES[i]),d[1].map(av),d[1].map(()=>d[2])));
+}
+/* Gráfico de barras horizontales con valor al final de cada barra */
+function mk(id,labels,vals,colors){
+  const lab={id:'lab',afterDatasetsDraw(c){const x=c.ctx;c.getDatasetMeta(0).data.forEach((b,i)=>{const v=vals[i];if(v==null)return;x.save();x.font='700 13px Inter';x.fillStyle=cssv('--tx');x.textBaseline='middle';x.fillText(v.toFixed(2),b.x+6,b.y);x.restore()})}};
+  S.charts.push(new Chart($('#'+id),{type:'bar',data:{labels,datasets:[{data:vals,backgroundColor:colors,borderRadius:8,barThickness:22}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,layout:{padding:{right:40}},
+      scales:{x:{min:1,max:5,grid:{color:cssv('--bd')},ticks:{stepSize:1}},y:{grid:{display:false}}},
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`Promedio: ${c.parsed.x.toFixed(2)} / 5`}}}},plugins:[lab]}));
+}
+/* Resumen ejecutivo automático */
+function resumen(av,all,docs){
+  const it=NAMES.slice(0,14).map((n,i)=>({n,v:av(i)})).filter(x=>x.v!=null).sort((a,b)=>b.v-a.v);
+  const top=it.slice(0,3),low=it.slice(-2).reverse(),[lt]=lvl(all);
+  return `<p>✅ <b>Fortalezas:</b> ${top.map(x=>`${x.n} (<b>${fx(x.v)}</b>)`).join(', ')}.</p>
+  <p>⚠️ <b>Oportunidades de mejora:</b> ${low.map(x=>`${x.n} (<b>${fx(x.v)}</b>)`).join(', ')}.</p>
+  <p>🥇 Mejor calificado: <b>${it[0].n}</b> · 🔻 Menor calificado: <b>${it[it.length-1].n}</b></p>
+  <p><b>Conclusión:</b> la actividad obtuvo un promedio general de <b>${fx(all)}/5</b>, nivel <b>${lt}</b>. ${all>=4.3?'Se recomienda mantener la propuesta y reforzar los ítems de menor puntaje.':all>=3.5?'El resultado es favorable, pero conviene atender los ítems con menor puntaje.':'Se recomienda un plan de mejora prioritario antes de repetir la actividad.'}</p>`}
+
+/* ============================================================
+   EXPORTAR HTML BLOQUEADO — "MODO DOCENTE"
+   Cómo compartir el informe (para la Dirección de Vinculación):
+   1) Carga el Excel y, si quieres enviarle el informe a UN docente, elige
+      su nombre en el filtro. Solo se incrustarán los datos de ese docente
+      (así no ve las calificaciones de otros).
+   2) Pulsa "🔒 Modo Docente". Se descarga un .html nuevo.
+   3) Envía ese archivo al docente. Al abrirlo ve su informe sin cargar nada;
+      no tiene zona de carga, pero conserva filtros, gráficos y tema.
+   Qué hace la función: clona esta página, vacía lo dinámico, activa la clase
+   "docente" y reemplaza la línea "const DATA_EMBEBIDA = null;" por los datos.
+   ============================================================ */
+function exportarDocente(){
+  const rs=S.recs.filter(r=>S.filter==='all'||r.d===S.filter);
+  if(!rs.length)return toast('Primero carga un Excel.');
+  const datos={meta:S.meta,recs:rs};
+  const clon=document.documentElement.cloneNode(true);
+  ['#dash','#modal','#toast','#pills'].forEach(s=>clon.querySelector(s).innerHTML='');           // limpia lo dinámico
+  clon.querySelector('body').classList.add('docente');                                             // oculta la carga
+  const sc=clon.querySelector('#app-script');
+  const json=JSON.stringify(datos).replace(/</g,'\\u003c');                                       // evita cerrar el <script>
+  sc.textContent=sc.textContent.replace('const DATA_EMBEBIDA = null;',()=>'const DATA_EMBEBIDA = '+json+';');
+  const blob=new Blob(['<!DOCTYPE html>\n'+clon.outerHTML],{type:'text/html'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);
+  a.download='Informe_'+(S.filter==='all'?'Satisfaccion':S.filter).replace(/[^\w\-]+/g,'_')+'.html';a.click();
+  toast('🔒 Archivo Modo Docente descargado. Ya puedes enviarlo.');
+}
+
+/* ============================================================
+   EVENTOS E INICIO
+   ============================================================ */
+function setTheme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem('temaSat',t)}catch(e){}}
+$('#bTheme').onclick=()=>{setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');render()};
+$('#fDoc').onchange=e=>{S.filter=e.target.value;render()};
+$('#bLock').onclick=exportarDocente;
+$('#sheetSel').onchange=e=>analizarHoja(e.target.value);
+const drop=$('#drop'),file=$('#file');
+drop.onclick=()=>file.click();
+['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over')}));
+const leer=f=>{if(!f)return;const r=new FileReader();r.onload=e=>{try{cargar(new Uint8Array(e.target.result))}catch(err){toast('⚠️ No se pudo leer el archivo: '+err.message)}};r.readAsArrayBuffer(f)};
+drop.addEventListener('drop',e=>leer(e.dataTransfer.files[0]));
+file.onchange=e=>{leer(e.target.files[0]);file.value=''};
+
+(function init(){
+  try{setTheme(localStorage.getItem('temaSat')||'light')}catch(e){}
+  if(MODO_DOCENTE){document.body.classList.add('docente');S.meta=DATA_EMBEBIDA.meta;S.recs=DATA_EMBEBIDA.recs;fillDocs()}
+  render();
+})();
+</script>
+
+
+</body></html>
