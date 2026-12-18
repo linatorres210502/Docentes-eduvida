@@ -37,7 +37,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
 .badge{display:inline-block;color:#fff;border-radius:99px;padding:4px 14px;font-weight:800}
 h2{font-size:1.05rem;margin:0 0 10px;padding-bottom:8px;border-bottom:3px solid var(--c,#2563EB)}
 .cv{position:relative}
-.cm{border-left:4px solid;padding:6px 10px;margin:6px 0;border-radius:6px;background:var(--bg);font-size:.9rem}
+.cm{border-left:4px solid var(--mut);color:var(--tx);padding:6px 10px;margin:6px 0;border-radius:6px;background:var(--bg);font-size:.9rem}
 .cm.pos{color:var(--pos);border-color:var(--pos)}.cm.neg{color:var(--neg);border-color:var(--neg)}
 .tag{display:inline-block;margin:4px;padding:5px 12px;border-radius:99px;background:#7C3AED1f;color:#7C3AED;font-weight:600;transition:.2s}
 [data-theme=dark] .tag{color:#C4B5FD}
@@ -248,13 +248,9 @@ function comentarios(j){
   const seen=new Set(), out=[];
   rows.forEach(r=>{
     const s=limpia(r[j]); if(!s) return;
-    s.split(/(?<=[.!?])\s+/).forEach(p=>{
-      p=p.trim(); if(!p||/^[.!?]+$/.test(p)) return;
-      p=p[0].toUpperCase()+p.slice(1);
-      const k=p.toLowerCase().replace(/[^a-z0-9áéíóúñ ]/g,'');
-      if(seen.has(k)) return; seen.add(k);
-      out.push({s:p,neg:esNeg(p)});
-    });
+    const k=s.toLowerCase().replace(/[^a-z0-9áéíóúñ ]/g,'');   // comentario completo, color neutro
+    if(seen.has(k)) return; seen.add(k);
+    out.push({s});
   });
   return out;
 }
@@ -313,7 +309,7 @@ function render(){
   const grupos=[['Sobre la temática',cm.tem],['Sobre el desempeño del docente',cm.doc],['Sobre la organización de la actividad',cm.org]];
   const cmHtml=grupos.map(([t,j])=>{
     const l=comentarios(j); if(!l.length) return '';
-    return `<h3 style="margin:12px 0 4px">${t}</h3>`+l.map(c=>`<div class="cm ${c.neg?'neg':'pos'}">${esc(c.s)}</div>`).join('');
+    return `<h3 style="margin:12px 0 4px">${t}</h3>`+l.map(c=>`<div class="cm">${esc(c.s)}</div>`).join('');
   }).join('')||'<p>Sin comentarios para mostrar.</p>';
   const temas=unicos(cm.temas,splitTemas);
 
