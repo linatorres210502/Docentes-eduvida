@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>¿Cómo distribuyen sus cursos las universidades? – Benchmarking de educación continua</title>
+<style>
+:root{--font-anthropic-sans:system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;--font-anthropic-serif:Georgia,'Times New Roman',serif;--color-fg:#1F2937;--color-fg-muted:#5B6472;--color-bg:#F7F7FB;--color-panel:#FFFFFF;--color-border-line:#E3E5EC;--cds-font-size-caption:13px;--cds-font-size-body:15px;--cds-font-size-heading:18px;--cds-font-weight-medium:600;--cds-gap-sm:8px;--cds-gap-md:16px;--cds-gap-lg:28px;--cds-radius:10px;--cds-dur-slow:.25s;--cds-ease-out:cubic-bezier(.2,.8,.2,1)}
+body{margin:0;background:var(--color-bg);}
+.ec-wrap{max-width:1200px;margin:0 auto;padding:28px 20px 40px;}
+
+
+.ec { font-family: var(--font-anthropic-sans); color: var(--color-fg); display: flex; flex-direction: column; gap: var(--cds-gap-lg); }
+.c-fac { --ec-c: #1D4ED8; --ec-c2: #3B82F6; }
+.c-area { --ec-c: #047857; --ec-c2: #0D9488; }
+.c-tipo { --ec-c: #B45309; --ec-c2: #D97706; }
+.c-gen { --ec-c: #6D28D9; --ec-c2: #8B5CF6; }
+.ec-hero { border-radius: calc(var(--cds-radius) * 2); padding: 28px 28px 24px; color: #fff; background: linear-gradient(120deg, #1E3A8A 0%, #2563EB 35%, #059669 70%, #D97706 100%); }
+.ec-eyebrow { font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.9; margin: 0 0 8px; }
+.ec-title { font-family: var(--font-anthropic-serif); font-weight: 400; font-size: clamp(26px, 4vw, 38px); line-height: 1.15; margin: 0; }
+.ec-lead { font-size: var(--cds-font-size-body); margin: 12px 0 0; max-width: 760px; opacity: 0.95; }
+.ec-lead b { font-variant-numeric: tabular-nums; font-size: 1.15em; }
+.ec-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--cds-gap-md); }
+.ec-kpi { font: inherit; text-align: left; cursor: pointer; color: #fff; border: 0; border-radius: calc(var(--cds-radius) * 1.5); padding: 18px 20px; background: linear-gradient(135deg, var(--ec-c), var(--ec-c2)); box-shadow: 0 6px 18px -8px var(--ec-c); }
+.ec-kpi[aria-pressed="true"] { outline: 3px solid var(--color-fg); outline-offset: 3px; }
+.ec-kpi:focus-visible { outline: 3px solid var(--color-fg); outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) { .ec-kpi { transition: transform var(--cds-dur-slow) var(--cds-ease-out); } .ec-kpi:hover { transform: translateY(-3px); } }
+.ec-kpi-n { display: block; font-family: var(--font-anthropic-serif); font-size: 46px; line-height: 1; margin: 0 0 6px; font-variant-numeric: tabular-nums; }
+.ec-kpi-l { display: block; font-size: var(--cds-font-size-body); font-weight: var(--cds-font-weight-medium); }
+.ec-kpi-s { display: block; font-size: var(--cds-font-size-caption); opacity: 0.92; margin-top: 4px; }
+.ec-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--cds-gap-sm); }
+.ec-h2 { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0; }
+.ec-all { font: inherit; font-size: var(--cds-font-size-caption); padding: 6px 14px; border-radius: 999px; border: 1px solid var(--color-border-line); background-color: var(--color-panel); color: var(--color-fg); cursor: pointer; }
+.ec-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--cds-gap-md); }
+.ec-card { background: var(--color-panel); border: 1px solid var(--color-border-line); border-radius: calc(var(--cds-radius) * 1.5); overflow: hidden; display: flex; flex-direction: column; }
+.ec-card.ec-uao { box-shadow: 0 0 0 3px var(--ec-c); }
+.ec-top { display: flex; align-items: center; gap: 12px; padding: 14px 16px; color: #fff; background: linear-gradient(135deg, var(--ec-c), var(--ec-c2)); }
+.ec-logo { flex: none; width: 48px; height: 48px; border-radius: 50%; background: #fff; color: var(--ec-c); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; letter-spacing: 0.02em; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
+.ec-name { font-size: var(--cds-font-size-heading); font-weight: var(--cds-font-weight-medium); margin: 0; line-height: 1.2; }
+.ec-city { font-size: var(--cds-font-size-caption); margin: 2px 0 0; opacity: 0.92; }
+.ec-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.ec-badge { align-self: flex-start; font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); padding: 3px 10px; border-radius: 999px; color: var(--ec-c); background: color-mix(in srgb, var(--ec-c) 14%, transparent); border: 1px solid color-mix(in srgb, var(--ec-c) 40%, transparent); }
+.ec-unit { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0; }
+.ec-label { font-size: var(--cds-font-size-caption); font-weight: var(--cds-font-weight-medium); text-transform: uppercase; letter-spacing: 0.06em; color: var(--ec-c); margin: 6px 0 0; }
+.ec-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ec-chip { font-size: var(--cds-font-size-caption); padding: 4px 10px; border-radius: 999px; background: color-mix(in srgb, var(--ec-c) 10%, transparent); border: 1px solid color-mix(in srgb, var(--ec-c) 30%, transparent); }
+.ec-none { font-size: var(--cds-font-size-body); margin: 0; padding: 10px 12px; border-radius: var(--cds-radius); background: color-mix(in srgb, var(--ec-c) 10%, transparent); border: 1px dashed color-mix(in srgb, var(--ec-c) 45%, transparent); }
+.ec-src { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: auto 0 0; padding-top: 6px; }
+.ec-foot { font-size: var(--cds-font-size-caption); color: var(--color-fg-muted); margin: 0; }
+@media print { .ec-all { display: none; } .ec-card { break-inside: avoid; } }
+
+</style>
+</head>
+<body>
+<div class="ec-wrap"><div class="ec">
+  <header class="ec-hero">
+    <p class="ec-eyebrow">Benchmarking · Educación continua</p>
+    <h1 class="ec-title">¿Cómo distribuyen sus cursos las universidades?</h1>
+    <p class="ec-lead">De <b id="n-total"></b> universidades revisadas, <b id="n-fac"></b> organizan sus cursos por facultad, como la UAO. Toca un criterio para ver solo esas universidades.</p>
+  </header>
+  <section class="ec-kpis" id="kpis"></section>
+  <section>
+    <div class="ec-bar"><h2 class="ec-h2">Universidad por universidad</h2><button type="button" class="ec-all" id="all" hidden>Ver todas</button></div>
+    <div class="ec-grid" id="grid" style="margin-top:16px"></div>
+  </section>
+  <p class="ec-foot">Información tomada de los sitios web, catálogos y portafolios de cada universidad (2025–2026), revisados en diciembre de 2026. Los círculos con siglas identifican a cada universidad; no son sus logos oficiales.</p>
+</div></div>
+<script>
+const DATA = [{"universidad":"UAO","sigla":"UAO","ciudad":"Cali","criterio":"Por facultad","distribucion":"Facultad de Administración | Facultad de Ingeniería | Facultad de Comunicación Social, Humanas y Artes | Facultad de Arquitectura, Urbanismo y Diseño | Instituto de Idiomas","unidad":"Dirección de Extensión","verificado":"Portafolio de educación continua 2025"},{"universidad":"San Buenaventura","sigla":"USB","ciudad":"Cali","criterio":"Por facultad","distribucion":"Arquitectura, Arte y Diseño | Ciencias Económicas | Ciencias Humanas y Sociales | Deporte | Derecho y Ciencias Políticas | Ingeniería","unidad":"Centro de Educación Continua","verificado":"Catálogo web, dic. 2026"},{"universidad":"Universidad de La Sabana","sigla":"US","ciudad":"Chía (Cundinamarca)","criterio":"Por facultad","distribucion":"Facultad de Ciencias del Comportamiento | Facultad de Comunicación | Facultad de Educación | Facultad de Enfermería y Rehabilitación | Facultad de Estudios Jurídicos, Políticos e Internacionales | Facultad de Filosofía y Ciencias Humanas | Facultad de Ingeniería | Facultad de Medicina | Instituto Forum | Unisabana e-learning","unidad":"Educación Continua (por unidad académica)","verificado":"Catálogo web de educación continua, 2026"},{"universidad":"Javeriana Cali","sigla":"PUJ","ciudad":"Cali","criterio":"Por áreas de conocimiento","distribucion":"Administración | Artes | Auditoría | Calidad | Comunicaciones | Construcción | Contabilidad | Diseño | Docencia | Estadística | Financiera | Idiomas | Ingeniería | Interés general | Investigación y Desarrollo | Jurídica | Logística | Mantenimiento | Medio ambiente | Mercadeo | Producción | Proyectos | Psicología | Recursos Humanos | Salud | Sistemas | Tributaria | Ventas","unidad":"Centro de Consultoría y Educación Continua","verificado":"Catálogo web, dic. 2026"},{"universidad":"Universidad Libre","sigla":"UL","ciudad":"Cali","criterio":"Por áreas de conocimiento","distribucion":"Educación | Ciencias Económicas | Ingeniería | Salud | Derecho","unidad":"Educación Continuada (seccional Cali)","verificado":"Folletos de diplomados 2025–2026"},{"universidad":"Universidad del Rosario","sigla":"UR","ciudad":"Bogotá","criterio":"Por áreas de conocimiento","distribucion":"Área Financiera y Economía | Áreas de la Salud y Ciencias de la Vida | Arquitectura, Artes Plásticas, Diseño | Aspectos Legales y Gobernabilidad | Bienestar, Salud y Actividad Física | Ciencias Humanas | Creatividad, Innovación y Emprendimiento | Crecimiento Personal y Tiempo Libre | Cursos Libres | Educadores, Padres y Cuidadores | Experimentación y Ciencia | Gerencia, Administración y Liderazgo | Habilidades Blandas y Técnicas | Historia, Arte y Cultura | Laboratorio de Simulación Clínica | Medio Ambiente, Planeta Tierra y Sostenibilidad | Mercadeo, Comercial y Comunicación | Teatro, Música y Danza | Transformación Digital, Ingeniería de Datos y TIC | Literatura y Poesía | Estrategias de Marketing Digital y Comercio Electrónico","unidad":"Educación Continua","verificado":"Portal de educación continua, dic. 2026"},{"universidad":"Icesi","sigla":"ICESI","ciudad":"Cali","criterio":"Por tipo de programa e interés","distribucion":"Alta dirección | Diplomados | Certificaciones | Cursos | Preuniversitarios | Fellowship | Negocios y emprendimiento | Inteligencia artificial | Desarrollo tecnológico y sostenibilidad | Creatividad e innovación | Derecho y ciudadanía | Salud y bienestar | Educación, cultura e idiomas | Formación infantil","unidad":"Área central de Educación Continua","verificado":"Sitio web, dic. 2026"},{"universidad":"Santiago de Cali","sigla":"USC","ciudad":"Cali","criterio":"Listado general","distribucion":"No tiene una distribución definida: todos los cursos aparecen en un solo listado","unidad":"Extensión – Educación Continuada","verificado":"Sitio web, dic. 2026"},{"universidad":"Cooperativa de Colombia","sigla":"UCC","ciudad":"Cali","criterio":"Listado general","distribucion":"No tiene una distribución definida: todos los cursos aparecen en un solo listado (solo se filtra por campus, tipo de programa y modalidad)","unidad":"Programas de Extensión (nacional)","verificado":"Sitio web, dic. 2026"},{"universidad":"U. de Manizales","sigla":"UM","ciudad":"Manizales","criterio":"Listado general","distribucion":"No tiene una distribución definida: todos los cursos aparecen en un solo listado (solo separa cursos certificados y diplomados)","unidad":"Educación Continuada","verificado":"Sitio web, dic. 2026"}];
+const CRIT = [
+  ['Por facultad','c-fac','Por facultad','Los cursos se agrupan según la facultad que los ofrece','Facultades'],
+  ['Por áreas de conocimiento','c-area','Por áreas de conocimiento','Los cursos se agrupan por tema, sin importar la facultad','Áreas de conocimiento'],
+  ['Por tipo de programa e interés','c-tipo','Por tipo e interés','Se filtra por formato y por lo que el usuario quiere aprender','Tipos de programa e intereses'],
+  ['Listado general','c-gen','Listado general','No tiene una distribución definida','']
+];
+let sel = '';
+const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+document.getElementById('n-total').textContent = DATA.length;
+document.getElementById('n-fac').textContent = DATA.filter(r => r.criterio === 'Por facultad').length;
+const kpis = document.getElementById('kpis');
+for (const [c, cls, l, sub] of CRIT) {
+  const b = mk('button', 'ec-kpi ' + cls); b.type = 'button'; b.dataset.c = c; b.setAttribute('aria-pressed', 'false');
+  b.appendChild(mk('span', 'ec-kpi-n', String(DATA.filter(r => r.criterio === c).length)));
+  b.appendChild(mk('span', 'ec-kpi-l', l)); b.appendChild(mk('span', 'ec-kpi-s', sub));
+  b.addEventListener('click', () => setSel(sel === c ? '' : c));
+  kpis.appendChild(b);
+}
+document.getElementById('all').addEventListener('click', () => setSel(''));
+function setSel(c) {
+  sel = c;
+  for (const k of document.querySelectorAll('.ec-kpi')) k.setAttribute('aria-pressed', k.dataset.c === c ? 'true' : 'false');
+  document.getElementById('all').hidden = !c;
+  draw();
+}
+function draw() {
+  const grid = document.getElementById('grid'); grid.replaceChildren();
+  for (const r of DATA) {
+    if (sel && r.criterio !== sel) continue;
+    const cr = CRIT.find(x => x[0] === r.criterio) || CRIT[3];
+    const card = mk('article', 'ec-card ' + cr[1] + (r.universidad === 'UAO' ? ' ec-uao' : ''));
+    const top = mk('div', 'ec-top'); const logo = mk('div', 'ec-logo', r.sigla); logo.setAttribute('aria-hidden','true'); top.appendChild(logo);
+    const t = mk('div'); t.appendChild(mk('h3', 'ec-name', r.universidad)); t.appendChild(mk('p', 'ec-city', r.ciudad)); top.appendChild(t);
+    card.appendChild(top);
+    const body = mk('div', 'ec-body');
+    body.appendChild(mk('span', 'ec-badge', 'Criterio: ' + r.criterio));
+    body.appendChild(mk('p', 'ec-unit', r.unidad));
+    body.appendChild(mk('p', 'ec-label', 'Cómo se distribuyen los cursos'));
+    if (r.criterio === 'Listado general') body.appendChild(mk('p', 'ec-none', r.distribucion));
+    else {
+      const items = r.distribucion.split('|').map(s => s.trim()).filter(Boolean);
+      body.appendChild(mk('p', 'ec-unit', cr[4] + ': ' + items.length));
+      const chips = mk('div', 'ec-chips'); for (const it of items) chips.appendChild(mk('span', 'ec-chip', it)); body.appendChild(chips);
+    }
+    body.appendChild(mk('p', 'ec-src', 'Fuente: ' + r.verificado));
+    card.appendChild(body); grid.appendChild(card);
+  }
+}
+draw();
+</script>
+</body>
+</html>
