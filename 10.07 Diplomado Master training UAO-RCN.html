@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="es"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Resultados de la evaluación de satisfacción</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&amp;display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>/* Tema guardado (claro/oscuro) aplicado antes de pintar para evitar parpadeo */
+try{document.documentElement.dataset.theme=localStorage.getItem('tema')||'light'}catch(e){}</script>
+<style>
+:root{--bg:#F1F5F9;--card:#fff;--tx:#0F172A;--mut:#64748B;--bd:#E2E8F0;--pos:#059669;--neg:#DC2626}
+[data-theme=dark]{--bg:#0F172A;--card:#1E293B;--tx:#F1F5F9;--mut:#94A3B8;--bd:#334155;--pos:#34D399;--neg:#F87171}
+*{box-sizing:border-box}
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--tx);transition:background .3s,color .3s}
+.wrap{max-width:1200px;margin:auto;padding:16px}
+header{background:linear-gradient(135deg,#2563EB,#7C3AED);color:#fff;border-radius:16px;padding:22px;margin-bottom:16px;box-shadow:0 8px 24px #2563eb40}
+header h1{margin:0 0 10px;font-size:clamp(1.15rem,3vw,1.8rem);font-weight:800}
+.top{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:flex-start}
+.pills{display:flex;flex-wrap:wrap;gap:8px}
+.pill{background:#ffffff26;border:1px solid #ffffff55;border-radius:99px;padding:5px 12px;font-size:.85rem}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,select{font:inherit;border:0;border-radius:10px;padding:8px 12px;cursor:pointer;background:#ffffff2e;color:#fff;transition:.2s}
+select option{color:#000}
+button:hover:not(:disabled){background:#ffffff55;transform:translateY(-1px)}
+button:disabled{opacity:.5;cursor:not-allowed}
+#bLock{background:#F59E0B;color:#111;font-weight:600}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:16px;box-shadow:0 2px 10px #0000000d;animation:up .5s ease both}
+@keyframes up{from{opacity:0;transform:translateY(14px)}}
+.grid{display:grid;gap:14px;margin-bottom:16px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.det{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.kpi{border-left:6px solid var(--c)}
+.kpi small{color:var(--mut);display:block}
+.kpi b{font-size:1.9rem;font-weight:800;color:var(--c)}
+.kpi b.sm{font-size:1.05rem}
+.badge{display:inline-block;color:#fff;border-radius:99px;padding:4px 14px;font-weight:800}
+h2{font-size:1.05rem;margin:0 0 10px;padding-bottom:8px;border-bottom:3px solid var(--c,#2563EB)}
+.cv{position:relative}
+.cm{border-left:4px solid var(--mut);color:var(--tx);padding:6px 10px;margin:6px 0;border-radius:6px;background:var(--bg);font-size:.9rem}
+.cm.pos{color:var(--pos);border-color:var(--pos)}.cm.neg{color:var(--neg);border-color:var(--neg)}
+.tag{display:inline-block;margin:4px;padding:5px 12px;border-radius:99px;background:#7C3AED1f;color:#7C3AED;font-weight:600;transition:.2s}
+[data-theme=dark] .tag{color:#C4B5FD}
+.tag:hover{background:#7C3AED;color:#fff;transform:scale(1.06)}
+.res{background:linear-gradient(135deg,#2563eb14,#7c3aed14);border:2px solid #2563EB}
+#drop{border:3px dashed #2563EB;border-radius:16px;padding:22px;text-align:center;margin-bottom:16px;cursor:pointer;background:var(--card)}
+#drop.over{background:#2563eb22}
+[hidden]{display:none!important}
+/* Mientras se genera el PDF se ocultan los controles */
+.pdfing .no-pdf{display:none!important}
+/* IMPRESIÓN / GUARDAR COMO PDF (Ctrl+P): colores oscuros y nítidos, siempre en tema claro */
+@media print{
+  .no-pdf{display:none!important}
+  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;animation:none!important;transition:none!important;opacity:1!important}
+  :root,[data-theme=dark]{--bg:#fff;--card:#fff;--tx:#000;--mut:#1F2937;--bd:#9CA3AF;--pos:#047857;--neg:#B91C1C}
+  body{background:#fff;color:#000}
+  .wrap{max-width:none;padding:0}
+  header{box-shadow:none}
+  .card{box-shadow:none;break-inside:avoid}
+  .cm{background:#F8FAFC}
+  .tag{color:#5B21B6;background:#EDE9FE}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ZONA DE CARGA: solo existe en MODO ADMIN. En el HTML bloqueado se elimina del DOM (ver iniciar()). -->
+  <div id="drop" class="solo-admin no-pdf">
+    📂 <b>Arrastra aquí el Excel</b> o haz clic para seleccionarlo
+    <input id="file" type="file" accept=".xlsx,.xls" hidden="">
+  </div>
+
+  <div id="reporte">
+    <header>
+      <div class="top">
+        <div>
+          <h1>📊 RESULTADOS DE LA EVALUACIÓN DE SATISFACCIÓN</h1>
+          <div class="pills" id="pills"></div>
+        </div>
+        <div class="ctl no-pdf">
+          <select id="fDoc" title="Filtrar por docente"></select>
+          <button id="bTema" title="Modo claro/oscuro">🌓</button>
+          <!-- Este botón solo se ve en MODO ADMIN (clase solo-admin) -->
+          <button id="bLock" class="solo-admin" disabled="">🔒 Modo Docente (bloquear carga)</button>
+        </div>
+      </div>
+    </header>
+
+    <p id="vacio" class="card">Carga el archivo Excel para generar el informe.</p>
+    <main id="cuerpo" hidden=""></main>
+  </div>
+</div>
+
+<script>
+/* ============================================================================
+   1) MODO DOCENTE — DATOS EMBEBIDOS
+   ----------------------------------------------------------------------------
+   Esta línea es el "casillero" donde se inyectan los datos al exportar.
+   - En el archivo normal vale null  → MODO ADMIN (se muestra la carga de Excel).
+   - En el archivo exportado vale { ...datos... } → MODO DOCENTE (sin carga).
+   ⚠ NO cambies el texto exacto de esta línea (incluido el marcador SLOT del final):
+     la función exportarDocente() lo usa para encontrarla.
+   ============================================================================ */
+const DATA_EMBEBIDA = [["NOMBRE ACTIVIDAD: Diplomado Master training UAO-RCN experto en producción y realizacion de programas de entretenimiento en vivo",null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],["FECHA: Octubre 07 de 2026",null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],["Marca temporal","EMAIL","1. Cumplimiento del objetivo de la capacitación de acuerdo con los contenidos vistos [Luis Ronderos]","1. Cumplimiento del objetivo de la capacitación de acuerdo con los contenidos vistos [Lorena Lagos]","1. Cumplimiento del objetivo de la capacitación de acuerdo con los contenidos vistos [Henio García]","1. Cumplimiento del objetivo de la capacitación de acuerdo con los contenidos vistos [Diana Grisales]","1. Cumplimiento del objetivo de la capacitación de acuerdo con los contenidos vistos [Mónica Martínez]","1. Cumplimiento del objetivo de la capacitación de acuerdo con los contenidos vistos [Catalina Palomino]","1. Cumplimiento del objetivo de la capacitación de acuerdo con los contenidos vistos [Sebastián Rincón\t\t\t]","1. Cumplimiento del objetivo de la capacitación de acuerdo con los contenidos vistos [Juan Esteban Domínguez]","1. Cumplimiento del objetivo de la capacitación de acuerdo con los contenidos vistos [William Gómez]","1. Cumplimiento del objetivo de la capacitación de acuerdo con los contenidos vistos [Ana Karina Soto]","1. Cumplimiento del objetivo de la capacitación de acuerdo con los contenidos vistos [Andrés López]","1. Cumplimiento del objetivo de la capacitación de acuerdo con los contenidos vistos [Santiago Escobar]","1. Cumplimiento del objetivo de la capacitación de acuerdo con los contenidos vistos [Orlando Liñán\t\t\t]","1. Cumplimiento del objetivo de la capacitación de acuerdo con los contenidos vistos [Carolina Gomez]","2.Pertinencia y aplicabilidad de la capacitación recibida [Luis Ronderos]","2.Pertinencia y aplicabilidad de la capacitación recibida [Lorena Lagos]","2.Pertinencia y aplicabilidad de la capacitación recibida [Henio García]","2.Pertinencia y aplicabilidad de la capacitación recibida [Diana Grisales]","2.Pertinencia y aplicabilidad de la capacitación recibida [Mónica Martínez]","2.Pertinencia y aplicabilidad de la capacitación recibida [Catalina Palomino]","2.Pertinencia y aplicabilidad de la capacitación recibida [Sebastián Rincón]","2.Pertinencia y aplicabilidad de la capacitación recibida [Juan Esteban Domínguez \t\t\t]","2.Pertinencia y aplicabilidad de la capacitación recibida [William Gómez]","2.Pertinencia y aplicabilidad de la capacitación recibida [Ana Karina Soto]","2.Pertinencia y aplicabilidad de la capacitación recibida [Andrés López]","2.Pertinencia y aplicabilidad de la capacitación recibida [Santiago Escobar]","2.Pertinencia y aplicabilidad de la capacitación recibida [Orlando Liñán]","2.Pertinencia y aplicabilidad de la capacitación recibida [Carolina Gomez]","3 .Aporte de nuevos conocimientos [Luis Ronderos]","3 .Aporte de nuevos conocimientos [Lorena Lagos]","3 .Aporte de nuevos conocimientos [Henio García]","3 .Aporte de nuevos conocimientos [Diana Grisales]","3 .Aporte de nuevos conocimientos [Mónica Martínez]","3 .Aporte de nuevos conocimientos [Catalina Palomino]","3 .Aporte de nuevos conocimientos [Sebastián Rincón\t\t\t]","3 .Aporte de nuevos conocimientos [Juan Esteban Domínguez]","3 .Aporte de nuevos conocimientos [William Gómez]","3 .Aporte de nuevos conocimientos [Ana Karina Soto \t\t\t]","3 .Aporte de nuevos conocimientos [Andrés López]","3 .Aporte de nuevos conocimientos [Santiago Escobar]","3 .Aporte de nuevos conocimientos [Orlando Liñán\t\t\t]","3 .Aporte de nuevos conocimientos [Carolina Gomez]","4.Dominio del tema [Luis Ronderos]","4.Dominio del tema [Lorena Lagos]","4.Dominio del tema [Henio García]","4.Dominio del tema [Diana Grisales]","4.Dominio del tema [Mónica Martínez]","4.Dominio del tema [Catalina Palomino]","4.Dominio del tema [Sebastián Rincón]","4.Dominio del tema [Juan Esteban Domínguez \t\t\t]","4.Dominio del tema [William Gómez]","4.Dominio del tema [Ana Karina Soto]","4.Dominio del tema [Andrés López]","4.Dominio del tema [Santiago Escobar]","4.Dominio del tema [Orlando Liñán]","4.Dominio del tema [Carolina Gomez\t\t\t]","5.Claridad en los conceptos [Luis Ronderos]","5.Claridad en los conceptos [Lorena Lagos]","5.Claridad en los conceptos [Henio García\t\t\t]","5.Claridad en los conceptos [Diana Grisales]","5.Claridad en los conceptos [Mónica Martínez]","5.Claridad en los conceptos [Catalina Palomino]","5.Claridad en los conceptos [Sebastián Rincón]","5.Claridad en los conceptos [Juan Esteban Domínguez]","5.Claridad en los conceptos [William Gómez]","5.Claridad en los conceptos [Ana Karina Soto]","5.Claridad en los conceptos [Andrés López]","5.Claridad en los conceptos [Santiago Escobar]","5.Claridad en los conceptos [Orlando Liñán]","5.Claridad en los conceptos [Carolina Gomez\t\t\t]","6.Metodología utilizada (combina la teoría con ejercicios o talleres prácticos) [Luis Ronderos]","6.Metodología utilizada (combina la teoría con ejercicios o talleres prácticos) [Lorena Lagos]","6.Metodología utilizada (combina la teoría con ejercicios o talleres prácticos) [Henio García]","6.Metodología utilizada (combina la teoría con ejercicios o talleres prácticos) [Diana Grisales]","6.Metodología utilizada (combina la teoría con ejercicios o talleres prácticos) [Mónica Martínez\t\t\t]","6.Metodología utilizada (combina la teoría con ejercicios o talleres prácticos) [Catalina Palomino]","6.Metodología utilizada (combina la teoría con ejercicios o talleres prácticos) [Sebastián Rincón]","6.Metodología utilizada (combina la teoría con ejercicios o talleres prácticos) [Juan Esteban Domínguez \t\t\t]","6.Metodología utilizada (combina la teoría con ejercicios o talleres prácticos) [William Gómez]","6.Metodología utilizada (combina la teoría con ejercicios o talleres prácticos) [Ana Karina Soto \t\t\t]","6.Metodología utilizada (combina la teoría con ejercicios o talleres prácticos) [Andrés López]","6.Metodología utilizada (combina la teoría con ejercicios o talleres prácticos) [Santiago Escobar]","6.Metodología utilizada (combina la teoría con ejercicios o talleres prácticos) [Orlando Liñan]","6.Metodología utilizada (combina la teoría con ejercicios o talleres prácticos) [Carolina Gomez]","7. Puntualidad para iniciar y terminar las clases [Luis Ronderos]","7. Puntualidad para iniciar y terminar las clases [Lorena Lagos]","7. Puntualidad para iniciar y terminar las clases [Henio García\t\t\t]","7. Puntualidad para iniciar y terminar las clases [Diana Grisales]","7. Puntualidad para iniciar y terminar las clases [Mónica Martínez\t\t\t]","7. Puntualidad para iniciar y terminar las clases [Catalina Palomino]","7. Puntualidad para iniciar y terminar las clases [Sebastián Rincón]","7. Puntualidad para iniciar y terminar las clases [Juan Esteban Domínguez]","7. Puntualidad para iniciar y terminar las clases [William Gómez]","7. Puntualidad para iniciar y terminar las clases [Ana Karina Soto \t\t\t]","7. Puntualidad para iniciar y terminar las clases [Andrés López\t\t\t]","7. Puntualidad para iniciar y terminar las clases [Santiago Escobar\t\t\t]","7. Puntualidad para iniciar y terminar las clases [Orlando Liñán\t\t\t]","7. Puntualidad para iniciar y terminar las clases [Carolina Gomez]","8. Manejo del tiempo para desarrollar el contenido [Luis Ronderos]","8. Manejo del tiempo para desarrollar el contenido [Lorena Lagos]","8. Manejo del tiempo para desarrollar el contenido [Henio García]","8. Manejo del tiempo para desarrollar el contenido [Diana Grisales]","8. Manejo del tiempo para desarrollar el contenido [Mónica Martínez]","8. Manejo del tiempo para desarrollar el contenido [Catalina Palomino\t\t\t]","8. Manejo del tiempo para desarrollar el contenido [Sebastián Rincón]","8. Manejo del tiempo para desarrollar el contenido [Juan Esteban Domínguez \t\t\t]","8. Manejo del tiempo para desarrollar el contenido [William Gómez]","8. Manejo del tiempo para desarrollar el contenido [Ana Karina Soto]","8. Manejo del tiempo para desarrollar el contenido [Andrés López\t\t\t]","8. Manejo del tiempo para desarrollar el contenido [Santiago Escobar]","8. Manejo del tiempo para desarrollar el contenido [Orlando Liñán\t\t\t]","8. Manejo del tiempo para desarrollar el contenido [Carolina Gomez]","9. Manejo del grupo (solución a preguntas, facilita la participación del grupo) [Luis Ronderos]","9. Manejo del grupo (solución a preguntas, facilita la participación del grupo) [Lorena Lagos]","9. Manejo del grupo (solución a preguntas, facilita la participación del grupo) [Henio García\t\t\t]","9. Manejo del grupo (solución a preguntas, facilita la participación del grupo) [Diana Grisales]","9. Manejo del grupo (solución a preguntas, facilita la participación del grupo) [Mónica Martínez]","9. Manejo del grupo (solución a preguntas, facilita la participación del grupo) [Catalina Palomino]","9. Manejo del grupo (solución a preguntas, facilita la participación del grupo) [Sebastián Rincón]","9. Manejo del grupo (solución a preguntas, facilita la participación del grupo) [Juan Esteban Domínguez]","9. Manejo del grupo (solución a preguntas, facilita la participación del grupo) [William Gómez]","9. Manejo del grupo (solución a preguntas, facilita la participación del grupo) [Ana Karina Soto \t\t\t]","9. Manejo del grupo (solución a preguntas, facilita la participación del grupo) [Andrés López\t\t\t]","9. Manejo del grupo (solución a preguntas, facilita la participación del grupo) [Santiago Escobar]","9. Manejo del grupo (solución a preguntas, facilita la participación del grupo) [Orlando Liñán]","9. Manejo del grupo (solución a preguntas, facilita la participación del grupo) [Carolina Gomez]","10. Calidad del material entregado (contenido – presentación) [Luis Ronderos]","10. Calidad del material entregado (contenido – presentación) [Lorena Lagos]","10. Calidad del material entregado (contenido – presentación) [Henio García\t\t\t]","10. Calidad del material entregado (contenido – presentación) [Diana Grisales\t\t\t]","10. Calidad del material entregado (contenido – presentación) [Mónica Martínez\t\t\t]","10. Calidad del material entregado (contenido – presentación) [Catalina Palomino\t\t\t]","10. Calidad del material entregado (contenido – presentación) [Sebastián Rincón\t\t\t]","10. Calidad del material entregado (contenido – presentación) [Juan Esteban Domínguez]","10. Calidad del material entregado (contenido – presentación) [William Gómez\t\t\t]","10. Calidad del material entregado (contenido – presentación) [Ana Karina Soto \t\t\t]","10. Calidad del material entregado (contenido – presentación) [Andrés López\t\t\t]","10. Calidad del material entregado (contenido – presentación) [Santiago Escobar]","10. Calidad del material entregado (contenido – presentación) [Orlando Liñán]","10. Calidad del material entregado (contenido – presentación) [Carolina Gomez]"," [11. Proceso de inscripción y/o matrícula]"," [12. Apoyos técnicos y logísticos proporcionados para el desarrollo de la capacitación sincronica y/o presencial]"," [13. Instalaciones fisicas y/o ambientales y plataforma StreamYard]"," [14. Atención del personal de apoyo durante el desarrollo de la capacitación]","Para mejorar la calidad de la capacitación, indíquenos:","SOBRE LA TEMATICA:","SOBRE EL DESEMPEÑO DEL DOCENTE:","SOBRE LA ORGANIZACION DE LA ACTIVIDAD:","Temas de capacitación que desearía continuar:"],[46356.359189097224,"Juanita.mendoza@uao.edu.co",5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,"FELICITACIONES","Muy creativos. ","Todo muy bien ","Todo perfecto ","Está todo bien construido "],[46356.36306318287,"aldanalaura117@gmail.com",5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,"FELICITACIONES","Muy completo el curso ","Muy bien profesionales con mucha experiencia ","Muy interesante ",null],[46356.3638399537,"isabela.waitoto@uao.edu.co",5,5,5,4,5,5,5,4,5,5,5,5,5,5,5,5,4,5,4,5,4,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,4,5,4,5,4,5,5,5,5,5,4,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,4,5,5,4,"FELICITACIONES","La temática del diplomado es muy interesante y gratificante debido a lo que uno aprende sobre la televisión en vivo ","Excelente el dedicación de todos los docentes a la hora de dar las clases ","Increíble la organización de las actividades que se vieron el en diplomado, espacios, actividades y plataformas ",null],[46356.368356203704,"lorenbuenobernal@gmail.com",4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,5,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,"4, 3",4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,4,3,4,4,"SUGERENCIAS Y RECLAMOS",".",".",".","."],[46356.36864583333,"daniela.victoria@uao.edu.co",5,4,4,4,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,4,4,5,5,5,5,"5, 3",5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,"FELICITACIONES","La temática es muy buena, yo pondría más días de inmersión para que las personas generen más experiencia sobre los temas desarrollados.","Los profes son súper organizados, tienen los temas claros y explican con total claridad. Es una experiencia increíble.","Todo es muy organizado, excelente.","Conocer mucho más sobre el máster en cabina, y tener la experiencia de ser presentadora. "],[46356.37598403935,"Luisafernandalopezsalazar@gmail.com",5,5,5,5,5,5,5,5,5,5,5,5,1,5,5,5,5,5,5,5,3,5,5,5,5,5,1,5,5,5,5,5,5,5,5,5,5,5,5,5,1,5,5,5,5,5,5,5,5,5,5,5,5,5,1,5,5,5,5,5,5,5,5,5,5,5,5,5,1,5,5,5,5,5,5,5,5,5,5,5,5,5,1,5,5,5,5,5,5,5,5,5,5,5,5,5,1,5,5,5,5,5,5,5,5,5,4,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,1,5,5,5,5,5,5,5,5,5,5,5,5,5,1,4,3,5,5,5,"FELICITACIONES","Muy completo el diplomado y con muchas herramientas prácticas.","Luis Ronderos fue un excelente docente durante el diplomado. Muy cumplido.","Las horas prácticas estuvieron bien, muy dinámicas aunque no fueron 20 horas",null],[46356.60938487269,"gustavo.velasquez@uao.edu.co",5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,"FELICITACIONES","Muy completa la experiencia y me parece una de las mejores que un comunicador puede tener ","10/10","Íbamos corriendo a veces pero creo que de eso se trata la experiencia, no todo sale como uno quiere y toca resolver","La verdad un enfoque más a los presentadores en los que se pueden desempeñar mejor "],[46356.70939722222,"belalcazarisabella339@gmail.com",5,5,5,5,5,5,5,5,5,5,5,5,1,5,5,5,5,5,5,5,5,5,5,5,5,5,1,5,5,5,5,5,5,5,5,5,5,5,5,5,1,5,5,5,5,5,5,5,5,5,5,5,5,5,1,5,5,5,5,5,5,5,5,5,5,5,5,5,1,5,5,5,5,5,5,5,5,5,5,5,5,5,1,5,5,5,5,5,5,5,5,5,5,5,5,5,1,5,5,5,5,5,5,5,5,5,5,5,5,5,1,5,5,5,5,5,5,5,5,5,5,5,5,5,4,5,5,5,5,5,5,5,5,5,5,5,5,5,1,5,5,5,5,5,"FELICITACIONES","Los módulos del cronograma están bien distribuidos. Aunque el tiempo es corto, se logran abordar de la mejor manera. ","Todos los docentes siempre tenían la mejor disposición para dictar la clase y responder dudas. Además, de un buen manejo sobre los temas de cada sesión. ","Durante la inmersión todo salió muy bien. Mi única sugerencia sería cumplir con las 10 horas que se mencionan en el cronograma, pues cada inmersión dura al rededor de 7 - 8 horas. ","Me gustaría continuar con una capacitación en el diseño de producción: dirección de arte y escenografía. "],[46356.7816025,"juan_pablo.gnmez@uao.edu.co",5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,"FELICITACIONES","Un tema que me apasiona demasiado que es la televisión en vivo","Todos los docentes tuvieron un increible desempeño de los tematicos que nos presentaron","Super organizada en tema de sonido y cámara para tener una opción virtual igual de buena que al estar presencial",null],[46356.96098950232,"maria_cam.posada@uao.edu.co",5,5,5,4,4,5,5,5,5,4,5,5,4,4,5,5,5,4,4,5,5,5,5,4,5,5,4,4,5,5,5,4,4,5,5,5,5,4,5,4,5,4,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,5,"FELICITACIONES","Espectacular, todo muy claro ","Todos tuvieron un muy buen desempeño al momento de dar las clases ","Muy ordenado todo, me encantó el diplomado ","Enfocado solamente en la presentación "]];
+
+/* Copia del HTML original, capturada ANTES de que el script pinte nada.
+   Es la plantilla limpia que se descarga en el Modo Docente. */
+const ORIGEN = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const MODO_DOCENTE = DATA_EMBEBIDA !== null;
+
+/* ---------- Constantes de diseño ---------- */
+const LAB = ['Cumplimiento del objetivo','Pertinencia y aplicabilidad','Aporte de nuevos conocimientos','Dominio del tema','Claridad en los conceptos','Metodología utilizada','Puntualidad','Manejo del tiempo','Manejo del grupo','Calidad del material','Proceso de inscripción / matrícula','Apoyos técnicos y logísticos','Instalaciones o plataforma Webex','Atención del personal de apoyo'];
+const G = [
+  {id:'cT', t:'Evaluación del tema', ic:'📘', c:'#2563EB', items:[1,2,3]},
+  {id:'cF', t:'Desempeño del facilitador', ic:'🎯', c:'#10B981', items:[4,5,6,7,8,9,10]},
+  {id:'cA', t:'Calidad administrativa y logística', ic:'🛠️', c:'#7C3AED', items:[11,12,13,14]}
+];
+const nivel = v => v>=4.5?['Excelente','#10B981']:v>=4?['Sobresaliente','#2563EB']:v>=3.5?['Bueno','#F59E0B']:v>=3?['Aceptable','#F59E0B']:['Insuficiente','#EF4444'];
+const colorProm = v => v>=4?'#10B981':v>=3?'#F59E0B':'#EF4444';
+
+/* ============================================================================
+   2) LECTURA DEL EXCEL (se hace por ENCABEZADO, así funciona con 1 o N docentes)
+   ============================================================================ */
+let DATOS=[], ACT='', FECHA='', cols=[], cm={}, rows=[], docs=[], CH={};
+
+/* ---------- Actividad y fecha (búsqueda flexible) ----------
+   Busca en las filas de arriba una celda con "Actividad" / "Fecha" y toma el valor:
+   después de ":" en la misma celda, o la siguiente celda con dato a la derecha, o la de abajo.
+   Si no hay, busca una COLUMNA con ese nombre en el encabezado y toma el primer valor. */
+const norm = t => String(t??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim();
+const vacia = v => v==null || String(v).trim()==='';
+function fmtFecha(v){
+  if(vacia(v)) return '';
+  if(typeof v==='number' && v>20000 && v<80000){          // fecha de Excel guardada como número
+    const d=new Date(Math.round((v-25569)*86400000));
+    return String(d.getUTCDate()).padStart(2,'0')+'/'+String(d.getUTCMonth()+1).padStart(2,'0')+'/'+d.getUTCFullYear();
+  }
+  return String(v).trim();
+}
+const RX_ACT=/ACTIVIDAD|CURSO|TALLER|CAPACITACION|DIPLOMADO|SEMINARIO|EVENTO/, RX_FEC=/FECHA/;
+const esEtiqueta = v => /:\s*$/.test(String(v??'')) || RX_FEC.test(norm(v)) && norm(v).length<25 || /^NOMBRE/.test(norm(v));
+function buscarEtiqueta(aoa, hasta, rx, evitar){
+  // 1) Celdas con varias líneas ("NOMBRE ACTIVIDAD: X\nFECHA: Y"): se revisa línea por línea
+  for(let i=0;i<hasta;i++) for(const c of (aoa[i]||[])){
+    const ls=String(c??'').split(/\r?\n/); if(ls.length<2) continue;
+    for(const l of ls){ const p=l.indexOf(':'); if(p<0) continue;
+      const u=norm(l.slice(0,p)), v=l.slice(p+1).trim();
+      if(v && rx.test(u) && !(evitar&&evitar.test(u))) return v; }
+  }
+  // 2) Celda con la etiqueta: valor tras ":", a la derecha o debajo
+  for(let i=0;i<hasta;i++){ const r=aoa[i]||[];
+    for(let j=0;j<r.length;j++){ const u=norm(r[j]);
+      if(!u || !rx.test(u) || (evitar && evitar.test(u)) || u.length>60) continue;
+      const t=String(r[j]), p=t.indexOf(':');
+      const tras = p>=0 ? t.slice(p+1).trim() : '';                          // "NOMBRE ACTIVIDAD: Excel básico"
+      if(tras) return tras;
+      for(let k=j+1;k<r.length;k++) if(!vacia(r[k])){ if(esEtiqueta(r[k])) break; return r[k]; } // valor a la derecha
+      const ab=(aoa[i+1]||[])[j]; if(!vacia(ab) && !esEtiqueta(ab)) return ab;  // valor debajo
+    } }
+  return null;
+}
+function parsear(aoa){
+  DATOS = aoa;
+  // Fila de encabezados = la primera con varias columnas tipo "1. ...", "2. ..."
+  let hi = aoa.findIndex((r,i)=>i<30 && (r||[]).filter(c=>/^\s*\[?\s*\d{1,2}\s*\./.test(String(c??''))).length>=3);
+  if(hi<0) hi=2;
+  // Prioridad: celdas A1 (actividad) y A2 (fecha), quitando la etiqueta "ACTIVIDAD:" / "FECHA:"
+  const deA = (v,rx) => { if(vacia(v)) return null; const t=String(v), p=t.indexOf(':');
+    if(p>=0 && rx.test(norm(t.slice(0,p)))) return t.slice(p+1).trim()||null; return null; };
+  let a0 = deA((aoa[0]||[])[0],/ACTIVIDAD|CURSO|NOMBRE/), f0 = deA((aoa[1]||[])[0],/FECHA/);
+  let a = a0 ?? buscarEtiqueta(aoa,hi,/NOMBRE\s+(DE\s+(LA\s+)?)?ACTIVIDAD|^ACTIVIDAD\s*:?$/,RX_FEC) ?? buscarEtiqueta(aoa,hi,RX_ACT,RX_FEC), f = f0 ?? buscarEtiqueta(aoa,hi,RX_FEC);
+  const Hh=(aoa[hi]||[]).map(norm), datos1=aoa.slice(hi+1);
+  const colVal = rx => { const j=Hh.findIndex(h=>rx.test(h) && !/^\[?\s*\d/.test(h)); if(j<0) return null;
+    const r=datos1.find(r=>r && !vacia(r[j])); return r?r[j]:null; };
+  if(vacia(a)) a = colVal(/NOMBRE DE LA ACTIVIDAD|^ACTIVIDAD|^CURSO|^TALLER|^EVENTO/);
+  if(vacia(f)) f = colVal(/FECHA|HORA DE INICIO|HORA DE FINALIZACION|MARCA TEMPORAL/);
+  // Último recurso: formato anterior (B1 = actividad, B2 = fecha)
+  if(vacia(a) && !esEtiqueta((aoa[0]||[])[1])) a = (aoa[0]||[])[1];
+  if(vacia(f) && !esEtiqueta((aoa[1]||[])[1])) f = (aoa[1]||[])[1];
+  ACT = vacia(a)?'—':String(a).trim(); FECHA = fmtFecha(f)||'—';
+  if(/\d{4}-\d{2}-\d{2}T/.test(FECHA)) FECHA=FECHA.slice(0,10);
+  const H = aoa[hi]||[]; cols=[]; cm={};
+  H.forEach((h,j)=>{
+    const t = String(h||'');
+    const m = t.match(/^\s*\[?\s*(\d{1,2})\s*\./);               // "3 .Aporte", " [11. Proceso..]"
+    if(m && +m[1]>=1 && +m[1]<=14){
+      // Ítems 1–10 llevan el docente entre corchetes al FINAL del encabezado
+      const d = +m[1]<=10 ? (t.match(/\[([^\]]+)\]\s*$/)||[])[1] : null;
+      cols.push({item:+m[1], doc:d?d.trim():null, j}); return;
+    }
+    const u = t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
+    if(u.startsWith('SOBRE LA TEMATICA')) cm.tem=j;
+    else if(u.startsWith('SOBRE EL DESEMPENO')) cm.doc=j;
+    else if(u.startsWith('SOBRE LA ORGANIZACION')) cm.org=j;
+    else if(u.startsWith('TEMAS DE CAPACITACION')) cm.temas=j;
+    // La columna 15 ("Para mejorar la calidad...") no se lee: queda excluida.
+  });
+  rows = aoa.slice(hi+1).filter(r=>r && r.some(c=>c!=null && String(c).trim()!==''));
+  docs = [...new Set(cols.map(c=>c.doc).filter(Boolean))];
+}
+
+/* Valor de una celda: número 1–5; si trae "5, 4" se promedia; texto/vacío → null */
+function cellVal(v){
+  if(v==null) return null;
+  const m = String(v).match(/\b[1-5]\b/g); if(!m) return null;
+  return m.reduce((a,b)=>a+ +b,0)/m.length;
+}
+const avg = a => a && a.length ? a.reduce((x,y)=>x+y,0)/a.length : null;
+
+/* Cálculo de promedios según el docente elegido ('*' = todos) */
+function calc(f){
+  const vals={}; let resp=0;
+  rows.forEach(r=>{
+    let any=false;
+    cols.forEach(c=>{
+      if(c.doc && f!=='*' && c.doc!==f) return;
+      const v=cellVal(r[c.j]); if(v!=null){(vals[c.item]=vals[c.item]||[]).push(v); any=true;}
+    });
+    if(any) resp++;
+  });
+  const it=[]; for(let n=1;n<=14;n++) it[n]=avg(vals[n]);
+  const cat=G.map(g=>avg(g.items.map(n=>it[n]).filter(x=>x!=null)));
+  const gen=avg(it.filter(x=>x!=null));
+  return {resp,it,cat,gen};
+}
+
+/* ---------- Comentarios y temas ---------- */
+function limpia(s){
+  if(s==null) return '';
+  s=String(s).replace(/\s+/g,' ').trim();
+  if(/^(n\/?a|na|\.+|-+|no|ninguno|ninguna|nada|no aplica|sin comentarios?|ning[uú]n comentario)$/i.test(s)) return '';
+  if(s===s.toUpperCase() && /[A-ZÁÉÍÓÚ]/.test(s) && s.length>3) s=s.toLowerCase();
+  s=s.replace(/dearrollo/gi,'desarrollo');                 // ortografía básica (ampliar aquí si hace falta)
+  s=s[0].toUpperCase()+s.slice(1);
+  return /[.!?]$/.test(s)?s:s+'.';
+}
+/* CLASIFICACIÓN DE COMENTARIOS (editable): palabras que marcan un comentario como NEGATIVO/sugerencia (rojo).
+   Todo lo demás se considera POSITIVO (verde). POS_FUERTE anula la marca negativa (ej. "sin problemas"). */
+const NEG=/mejorar|mejoras|mejore|estrech|peque|lent[oa]s?\b|actualiz|falt|deficien|no estaba|malo|mala|problem|tal vez|ser[ií]a bueno|ser[ií]a mejor|necesit|apretad|poco|demasiad|ojal|deber[ií]a|incomod|ruido|dif[ií]cil|espacio|pero|sin embargo|l[aá]stima|desafortunad|no cumpl|no fue|no hay|sugier|recomiend|cambiar|aumentar|reducir|obsolet|viejo|mal estado|lleno|reclamo|queja/i;
+const POS_FUERTE=/sin problema|ning[uú]n problema|no hubo problema|no hay problema|sin inconveniente/i;
+const esNeg = p => NEG.test(p) && !POS_FUERTE.test(p);
+/* Divide cada comentario en frases y clasifica cada una; elimina vacíos y duplicados */
+function comentarios(j){
+  const seen=new Set(), out=[];
+  rows.forEach(r=>{
+    const s=limpia(r[j]); if(!s) return;
+    const k=s.toLowerCase().replace(/[^a-z0-9áéíóúñ ]/g,'');   // comentario completo, color neutro
+    if(seen.has(k)) return; seen.add(k);
+    out.push({s});
+  });
+  return out;
+}
+function unicos(j,fn){
+  const seen=new Set(), out=[];
+  rows.forEach(r=>{ (fn?fn(r[j]):[limpia(r[j])]).forEach(s=>{
+    if(!s) return; const k=s.toLowerCase().replace(/[^a-z0-9áéíóúñ ]/g,'');
+    if(!seen.has(k)){seen.add(k);out.push(s);} }); });
+  return out;
+}
+const splitTemas = v => v==null?[]:String(v).split(/[,;\n]+/).map(s=>{
+  s=s.replace(/\s+/g,' ').trim(); if(!s||/^(n\/?a|\.+|-+|no|ninguno|nada)$/i.test(s)) return '';
+  if(s===s.toUpperCase()&&s.length>3) s=s.toLowerCase();
+  return s[0].toUpperCase()+s.slice(1);
+});
+
+/* ============================================================================
+   3) GRÁFICOS (Chart.js)
+   ============================================================================ */
+/* Plugin que dibuja el valor en negrilla al final de cada barra */
+const valLabels={id:'vl',afterDatasetsDraw(ch){
+  const {ctx}=ch; ctx.save(); ctx.font='800 13px Inter'; ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--tx');
+  ctx.textBaseline='middle';
+  ch.getDatasetMeta(0).data.forEach((b,i)=>ctx.fillText(ch.data.datasets[0].data[i].toFixed(2),b.x+6,b.y));
+  ctx.restore();}};
+/* Parte un texto largo en líneas de máx. n caracteres (evita que los encabezados de los gráficos se corten) */
+const partir=(t,n=22)=>{const out=[];let l='';String(t).split(' ').forEach(w=>{if(l&&(l+' '+w).length>n){out.push(l);l=w}else l=l?l+' '+w:w});if(l)out.push(l);return out;};
+function bar(id,labels,data,colors){
+  labels=labels.map(l=>Array.isArray(l)?[...partir(l[0]),...l.slice(1)]:partir(l));
+  if(CH[id]) CH[id].destroy();
+  CH[id]=new Chart($(id),{type:'bar',plugins:[valLabels],
+    data:{labels,datasets:[{data,backgroundColor:colors,borderRadius:8,maxBarThickness:28}]},
+    options:{indexAxis:'y',maintainAspectRatio:false,layout:{padding:{right:40}},
+      scales:{x:{min:1,max:5,ticks:{stepSize:1}},y:{grid:{display:false},ticks:{autoSkip:false,color:getComputedStyle(document.documentElement).getPropertyValue('--tx')}}},
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' Promedio: '+c.parsed.x.toFixed(2)+' / 5'}}}}});
+}
+
+/* ============================================================================
+   4) RENDER DEL INFORME (se llama al cargar datos, al filtrar y al cambiar tema)
+   ============================================================================ */
+function render(){
+  const f=$('fDoc').value||'*', R=calc(f);
+  const css=getComputedStyle(document.documentElement);
+  Chart.defaults.color=css.getPropertyValue('--mut'); Chart.defaults.borderColor=css.getPropertyValue('--bd');
+  Chart.defaults.font.family='Inter';
+  const [nv,nc]=R.gen!=null?nivel(R.gen):['—','#64748B'];
+  const docTxt=f==='*'?(docs.join(', ')||'—'):f;
+
+  $('pills').innerHTML=`<span class="pill">🟦 <b>Actividad:</b> ${esc(ACT)}</span><span class="pill">🟩 <b>Fecha:</b> ${esc(FECHA)}</span><span class="pill">🟪 <b>Docente(s):</b> ${esc(docTxt)}</span>`;
+
+  const kpi=(i,ic,l,v,c,cls='')=>`<div class="card kpi" style="--c:${c};animation-delay:${i*80}ms"><small>${ic} ${l}</small><b class="${cls}">${v}</b></div>`;
+  const gc=R.gen!=null?colorProm(R.gen):'#64748B';
+  const cat=G.map((g,i)=>({...g,v:R.cat[i]})).filter(g=>g.v!=null);
+
+  /* Comentarios agrupados por categoría temática (sin títulos de felicitación/queja) */
+  const grupos=[['Sobre la temática',cm.tem],['Sobre el desempeño del docente',cm.doc],['Sobre la organización de la actividad',cm.org]];
+  const cmHtml=grupos.map(([t,j])=>{
+    const l=comentarios(j); if(!l.length) return '';
+    return `<h3 style="margin:12px 0 4px">${t}</h3>`+l.map(c=>`<div class="cm">${esc(c.s)}</div>`).join('');
+  }).join('')||'<p>Sin comentarios para mostrar.</p>';
+  const temas=unicos(cm.temas,splitTemas);
+
+  /* Resumen ejecutivo automático */
+  const itm=[]; for(let n=1;n<=14;n++) if(R.it[n]!=null) itm.push({n,v:R.it[n]});
+  itm.sort((a,b)=>b.v-a.v);
+  const best=itm[0], worst=itm[itm.length-1], lowCat=[...cat].sort((a,b)=>a.v-b.v)[0];
+  const resumen=best?`La satisfacción general es <b>${nv}</b> (<b>${R.gen.toFixed(2)}/5</b>) con <b>${R.resp}</b> encuestado(s). `
+    +`Fortaleza principal: <b>${LAB[best.n-1]}</b> (${best.v.toFixed(2)}). `
+    +`Mayor oportunidad de mejora: <b>${LAB[worst.n-1]}</b> (${worst.v.toFixed(2)}). `
+    +`La categoría con menor promedio es <b>${lowCat.t}</b> (${lowCat.v.toFixed(2)}). `
+    +(R.gen>=4.5?'Conclusión: el desempeño es sobresaliente y se recomienda mantener las prácticas actuales.':R.gen>=4?'Conclusión: resultado muy positivo, con espacios puntuales de ajuste.':'Conclusión: se recomienda un plan de mejora en los ítems de menor calificación.'):'Sin datos suficientes.';
+
+  $('cuerpo').innerHTML=`
+  <section class="grid kpis">
+    ${kpi(0,'👥','Cantidad de encuestados',R.resp,'#2563EB')}
+    ${kpi(1,'⭐','Promedio general',R.gen!=null?R.gen.toFixed(2)+' / 5':'—',gc)}
+    <div class="card kpi" style="--c:${nc};animation-delay:160ms"><small>🏅 Nivel de satisfacción</small><span class="badge" style="background:${nc}">${nv}</span></div>
+    ${kpi(3,'🎓','Docente evaluado',esc(docTxt),'#7C3AED','sm')}
+  </section>
+  <section class="card grid" style="--c:#2563EB;display:block"><h2>📊 ESCALA DE CALIFICACIÓN</h2>
+    <div class="cv" style="height:${cat.length*70+50}px"><canvas id="cE"></canvas></div></section>
+  <section class="grid det">${G.map(g=>`<div class="card" style="--c:${g.c}"><h2>${g.ic} ${g.t}</h2>
+    <div class="cv" style="height:${g.items.length*48+40}px"><canvas id="${g.id}"></canvas></div></div>`).join('')}</section>
+  <section class="card grid" style="--c:#10B981;display:block"><h2>💬 Observaciones y comentarios</h2>${cmHtml}</section>
+  <section class="card grid" style="--c:#7C3AED;display:block"><h2>🎓 Temas de capacitación que desearía continuar</h2>
+    ${temas.length?temas.map(t=>`<span class="tag">🎓 ${esc(t)}</span>`).join(''):'<p>Sin temas sugeridos.</p>'}</section>
+  <section class="card res"><h2>🧠 Resumen ejecutivo</h2><p style="line-height:1.6;margin:0">${resumen}</p></section>`;
+
+  if(cat.length) bar('cE',cat.map(g=>[g.t,nivel(g.v)[0]]),cat.map(g=>g.v),cat.map(g=>g.c));
+  G.forEach(g=>{const l=g.items.filter(n=>R.it[n]!=null); if(l.length) bar(g.id,l.map(n=>LAB[n-1]),l.map(n=>R.it[n]),g.c);});
+}
+
+/* Carga/actualiza datos: usado tanto al leer el Excel como al abrir el HTML bloqueado */
+function setDatos(aoa){
+  parsear(aoa);
+  if(!cols.length){alert('No se reconoció la estructura del Excel.');return;}
+  const prev=$('fDoc').value;
+  $('fDoc').innerHTML='<option value="*">👥 Todos los docentes</option>'+docs.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join('');
+  if(docs.includes(prev)) $('fDoc').value=prev;
+  $('vacio').hidden=true; $('cuerpo').hidden=false; $('bLock').disabled=false;
+  render();
+}
+
+/* ============================================================================
+   5) 🔒 EXPORTAR HTML "MODO DOCENTE"  ← ZONA EDITABLE
+   ----------------------------------------------------------------------------
+   CÓMO COMPARTIR EL INFORME (para la Dirección de Vinculación):
+     1. Abre este archivo y carga el Excel de evaluaciones.
+     2. Revisa el informe y los filtros.
+     3. Pulsa "🔒 Modo Docente (bloquear carga)". Se descarga un HTML nuevo.
+     4. Envía ESE archivo al docente. Al abrirlo verá su informe SIN zona de carga,
+        pero con filtros, gráficos interactivos, tema claro/oscuro y botón PDF.
+   QUÉ HACE EL EXPORT:
+     a) Toma la plantilla limpia ORIGEN (HTML sin datos ni tema aplicado).
+     b) Reemplaza la línea "const DATA_EMBEBIDA = null;" por los datos del Excel.
+     c) Al abrirse, iniciar() detecta DATA_EMBEBIDA ≠ null y bloquea la carga.
+   ============================================================================ */
+function exportarDocente(){
+  if(!DATOS.length){alert('Primero carga un Excel.');return;}
+
+  // (a) Plantilla limpia: se quita el atributo data-theme que se aplicó a <html>
+  let html = ORIGEN.replace(/<html[^>]*>/, '<html lang="es">');
+
+  // (b) Texto exacto del "casillero". Se arma en dos partes para que NO coincida
+  //     con esta misma línea del código y solo reemplace la declaración real.
+  const SLOT = 'const DATA_EMBEBIDA = null;' + '/*SLOT*/';
+
+  // Los datos viajan como JSON. Se escapa "<" para que ningún texto cierre el <script>.
+  const json = JSON.stringify(DATOS).replace(/</g, '\\u003c');
+
+  // Se usa función en replace() para que símbolos como "$" en los datos no se interpreten.
+  html = html.replace(SLOT, () => 'const DATA_EMBEBIDA = ' + json + ';');
+
+  // (c) Descarga del archivo. Cambia aquí el nombre si quieres otro formato.
+  const nombre = 'Informe_Docente_' + ACT.replace(/[^\wáéíóúñ]+/gi,'_').slice(0,40) + '.html';
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([html], {type:'text/html;charset=utf-8'}));
+  a.download = nombre; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+}
+
+/* ============================================================================
+   6) INICIO: decide el modo (ADMIN o DOCENTE)
+   ============================================================================ */
+function iniciar(){
+  $('bTema').onclick=()=>{
+    const t=document.documentElement.dataset.theme==='dark'?'light':'dark';
+    document.documentElement.dataset.theme=t;
+    try{localStorage.setItem('tema',t)}catch(e){}
+    if(DATOS.length) render();                    // repinta gráficos con los colores del tema
+  };
+  $('fDoc').onchange=render;                      // filtro por docente (activo en ambos modos)
+
+  if(MODO_DOCENTE){
+    /* ===== MODO DOCENTE =====
+       - Se ELIMINAN del DOM la zona de carga y el botón de exportar (no solo se ocultan).
+       - Se bloquea arrastrar/soltar archivos sobre la ventana.
+       - Se cargan los datos embebidos y se conservan filtro, tema, PDF y gráficos. */
+    document.querySelectorAll('.solo-admin').forEach(e=>e.remove());
+    ['dragover','drop'].forEach(ev=>window.addEventListener(ev,e=>e.preventDefault()));
+    setDatos(DATA_EMBEBIDA);
+  } else {
+    /* ===== MODO ADMIN ===== carga por clic o Drag & Drop */
+    const d=$('drop'), inp=$('file');
+    d.onclick=()=>inp.click();
+    inp.onchange=()=>inp.files[0]&&leer(inp.files[0]);
+    ['dragover','dragenter'].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault();d.classList.add('over')}));
+    ['dragleave','drop'].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault();d.classList.remove('over')}));
+    d.addEventListener('drop',e=>e.dataTransfer.files[0]&&leer(e.dataTransfer.files[0]));
+    $('bLock').onclick=exportarDocente;
+  }
+}
+/* PDF legible: al imprimir se repinta en tema claro y sin animación; luego se restaura el tema */
+let temaPrevio=null, animPrevia=null;
+window.addEventListener('beforeprint',()=>{
+  if(!DATOS.length) return;
+  temaPrevio=document.documentElement.dataset.theme;
+  document.documentElement.dataset.theme='light';
+  animPrevia=Chart.defaults.animation; Chart.defaults.animation=false; render();
+});
+window.addEventListener('afterprint',()=>{
+  if(temaPrevio===null) return;
+  document.documentElement.dataset.theme=temaPrevio; temaPrevio=null;
+  Chart.defaults.animation=animPrevia; render();
+});
+function leer(file){
+  const rd=new FileReader();
+  rd.onload=e=>{try{
+    const wb=XLSX.read(e.target.result,{type:'array'});
+    setDatos(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:null,raw:true}));
+  }catch(err){alert('No se pudo leer el archivo: '+err.message)}};
+  rd.readAsArrayBuffer(file);
+}
+iniciar();
+</script></body></html>
